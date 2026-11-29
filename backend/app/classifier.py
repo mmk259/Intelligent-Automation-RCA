@@ -59,12 +59,6 @@ def classify_incident(incident):
         ):
             score = 70
 
-        elif (
-            exception_message
-            and catalog_exception.lower() in exception_message.lower()
-        ):
-            score = 60
-
         if score > best_score:
             best_score = score
             best_match = row
