@@ -1,4 +1,3 @@
-
 # Knowledge Base
 
 This directory contains the structured knowledge used by Intelligent Automation RCA for incident classification, root-cause retrieval, and recovery-action retrieval.
