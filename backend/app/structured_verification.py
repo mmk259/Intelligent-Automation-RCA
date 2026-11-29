@@ -318,17 +318,17 @@ def verify_rca(
 
     client = get_client()
 
-    response = client.chat(
+    response = get_client().chat.completions.create(
         model=MODEL_NAME,
         messages=[
             {
                 "role": "user",
-                "content": prompt,
+                "content": prompt
             }
-        ],
+        ]
     )
 
-    return response.message.content
+    return response.choices[0].message.content
 
 
 def build_revision_prompt(
@@ -644,17 +644,17 @@ def revise_rca(
 
     client = get_client()
 
-    response = client.chat(
+    response = get_client().chat.completions.create(
         model=MODEL_NAME,
         messages=[
             {
                 "role": "user",
-                "content": prompt,
+                "content": prompt
             }
-        ],
+        ]
     )
 
-    return response.message.content
+    return response.choices[0].message.content
 
 
 def generate_verified_rca(

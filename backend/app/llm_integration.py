@@ -3,6 +3,7 @@ from openai import OpenAI
 
 MODEL_NAME = "openai/gpt-oss-20b"
 
+
 def get_client():
     api_key = os.getenv("GROQ_API_KEY")
 
@@ -136,7 +137,7 @@ def generate_rca(incident, classification, root_causes, recovery_actions):
 
     client = get_client()
 
-    response = client.chat.completions.create(
+    response = get_client().chat.completions.create(
         model=MODEL_NAME,
         messages=[
             {
@@ -147,7 +148,6 @@ def generate_rca(incident, classification, root_causes, recovery_actions):
     )
 
     return response.choices[0].message.content
-
 
 if __name__ == "__main__":
     sample_incident = {
