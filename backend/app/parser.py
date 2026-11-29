@@ -89,12 +89,13 @@ def parse_uipath_log(log_text):
     # ---------------------------------------------------------
 
     exception_type_match = re.search(
-        r"\b(?:System\.)?[\w.]+Exception\b",
-        log_text
+        r"^\s*Exception\s*:\s*(.+?)\s*$",
+        log_text,
+        re.IGNORECASE | re.MULTILINE
     )
 
     exception_type = (
-        exception_type_match.group(0)
+        exception_type_match.group(1).strip()
         if exception_type_match
         else None
     )
