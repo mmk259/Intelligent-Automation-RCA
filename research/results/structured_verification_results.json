@@ -4,7 +4,7 @@
   "method": {
     "retrieval": "Structured",
     "generation": "Baseline LLM RCA generation",
-    "verification": "V2 iterative verification and revision",
+    "verification": "LLM-based verification followed by revision",
     "llm": "openai/gpt-oss-20b",
     "test_cases": 6
   },

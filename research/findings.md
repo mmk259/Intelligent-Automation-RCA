@@ -1,90 +1,126 @@
-
 # Research Findings
 
 ## 1. Summary
 
-The experiments examined structured retrieval, embedding-based semantic retrieval, and verification-assisted revision for AI-generated Root Cause Analysis (RCA) reports.
+The experiments examined structured retrieval, embedding-based semantic retrieval, and verification-assisted revision in an AI-assisted Root Cause Analysis (RCA) system for UiPath automation failures.
 
-The findings indicate that **retrieval relevance, report grounding, and uncertainty handling are related but distinct requirements**. Improvements in one area do not automatically guarantee improvements in the others.
+The main finding is that retrieval relevance, report grounding, and verification are related but distinct requirements. A system may retrieve relevant information but generate unsupported explanations, or produce a plausible report using knowledge that is not sufficiently relevant to the incident.
+
+The experiments also highlight practical limitations of LLM-based verification: a verification stage does not guarantee complete assessments or fully grounded revised reports.
 
 ## 2. Semantic Retrieval
 
-The semantic retrieval evaluation used the `all-MiniLM-L6-v2` embedding model, cosine similarity, and `top_k = 3`.
+The semantic retrieval implementation used the `all-MiniLM-L6-v2` embedding model, cosine similarity, and `top_k = 3`.
 
-Across the five known incident cases, the expected root cause was ranked first in four cases, and the expected recovery action was ranked first in four cases.
+Across the five known incident cases, the expected root-cause knowledge was ranked first in four cases, and the expected recovery knowledge was ranked first in four cases.
 
-The Missing File, Network Path, Terminal Session, and Timeout cases produced relevant top-ranked knowledge. The exact UI-selector case retrieved related but incorrect entries.
+The Missing File, Network Path, Terminal Session, and Timeout cases retrieved the expected knowledge first. The exact UI-selector case retrieved related but less suitable entries.
 
-The paraphrased UI-selector case demonstrated partial robustness: semantic retrieval returned UI- and application-related candidates even though structured classification did not identify the incident. However, the retrieved entries were not sufficiently specific to establish a reliable selector diagnosis.
+The additional paraphrased UI-selector case demonstrated partial robustness. Semantic retrieval returned UI- and application-related candidates despite the changed incident wording and exception type. However, the retrieved entries were not sufficiently specific to establish a reliable selector diagnosis.
 
-The Unknown Incident exposed a different failure mode. Semantic retrieval returned nearest-neighbour candidates despite the absence of a known incident classification. Similarity ranking alone did not provide reliable abstention.
+The Unknown Incident exposed another limitation. Semantic retrieval returned nearest-neighbour candidates even though the incident did not have a known classification or an established relevant match. Similarity ranking alone did not provide a reliable way to determine when the system should abstain.
 
-**Finding:** Semantic retrieval can improve matching across some variations in incident wording, but it can also retrieve related yet unsuitable knowledge. Retrieval relevance must be assessed separately from similarity ranking.
+**Finding:** Semantic retrieval can help match knowledge when incident wording differs from stored entries, but semantically related candidates are not necessarily suitable evidence for a specific diagnosis.
 
 ## 3. Verification-Assisted Revision
 
-The saved verification results indicate that the V2 verifier identified substantive grounding problems in all six structured RCA cases. The semantic verification experiment identified substantive problems in five of six cases and returned `PASS` for the Unknown Incident.
+The saved verification results show incomplete verifier outputs in both configurations.
 
-The revision stage generally improved aspects of grounding and uncertainty handling. It also removed unsupported prevention recommendations in several cases.
+### 3.1 Structured Verification
 
-However, the revised reports sometimes retained or introduced technically plausible explanations and assumptions that were not directly traceable to the permitted incident information, classification, or retrieved knowledge.
+Of the six structured verification cases:
 
-### Unknown Incident: Retrieval and Verification Limitation
+- Three contain non-empty verifier responses.
+- All three recorded outcomes are `NEEDS_REVISION`.
+- Three have blank verifier responses.
+- All six have revised RCA reports saved.
 
-The Unknown Incident exposed a limitation in the combined semantic-retrieval and verification configuration. Semantic retrieval returned nearest-neighbour root-cause and recovery candidates despite the absence of a known incident classification. The verification stage returned `PASS` for the generated RCA in this case, even though the retrieved candidates were weakly relevant.
+The presence of revised reports in cases with blank verifier responses does not establish that those revisions were guided by usable verification feedback.
 
-This result shows that verification of generated report content and evaluation of retrieval relevance are separate requirements. A report can pass the implemented verification check without establishing that the retrieved knowledge is sufficiently relevant to the incident.
+### 3.2 Semantic Verification
 
-The result should not be interpreted as evidence that the combined system reliably abstains on unknown incidents. Future evaluation should assess retrieval relevance explicitly and investigate a calibrated abstention mechanism.
+Of the six semantic verification cases:
 
-**Finding:** Verification-assisted revision can help identify unsupported report content, but it does not guarantee that the revised report is fully grounded or that the retrieved knowledge is relevant. A verifier's `PASS` is its recorded assessment under the implemented criteria, not an independent guarantee of report correctness.
+- Three contain non-empty verifier responses.
+- All three recorded outcomes are `NEEDS_REVISION`.
+- Three have blank verifier responses.
+- Five have revised RCA reports saved.
 
-## 4. Combined System Implications
+The Terminal Session case has both a recorded verifier response and an empty revised RCA report.
 
-The combined configuration integrates semantic retrieval with verification-assisted revision, but the limitations of both components remain important.
+### 3.3 Interpretation
 
-- Semantic retrieval may return weak candidates for unknown incidents.
-- A verifier may assess generated report content without detecting that the retrieval stage supplied unsuitable knowledge.
-- A revision can remove one unsupported statement while introducing another.
-- A plausible root cause is not necessarily a confirmed root cause.
-- Knowledge-base confidence should not be treated as incident-specific confidence.
-- A verifier's `PASS` should not be treated as proof of correctness.
-- Retrieval relevance, report grounding, and uncertainty handling require separate evaluation.
+These results demonstrate that verification-assisted revision did not produce complete recorded outputs across the test cases.
 
-These observations motivate explicit assessment of retrieval relevance, evidence grounding, uncertainty handling, and revision quality.
+An LLM verifier needs to interpret the incident, understand the retrieved information, and assess whether the generated explanation is supported by the available evidence. This process may not always produce a complete or conclusive assessment.
 
-## 5. Limitations
+The available results do not establish why particular verifier responses were blank. Therefore, the missing outputs should be treated as incomplete experimental results rather than successful verification decisions.
 
-The test set is small and uses manually assessed cases. The results do not establish statistical generalization or production-level reliability.
+Even when a verifier returns `NEEDS_REVISION`, the revised report still requires separate assessment. A revision may address some identified issues while retaining unsupported assumptions or introducing additional explanations that cannot be traced to the available evidence.
 
-Additional limitations include:
+**Finding:** LLM-based verification can provide an additional assessment stage, but its outputs are not guaranteed to be complete, and revision does not automatically establish that the final report is fully grounded.
+
+## 4. Retrieval and Verification Are Separate Requirements
+
+The Unknown Incident highlights why retrieval relevance and report verification need to be evaluated independently.
+
+Semantic retrieval can return its nearest candidates even when none is sufficiently relevant to the incident. An LLM may then use those candidates to generate a plausible explanation.
+
+A verifier assessing the generated report must also recognize whether the retrieved information itself is appropriate. Checking the report's claims without adequately assessing retrieval relevance may leave an important source of unsupported reasoning undetected.
+
+The current saved verification results do not establish successful unknown-incident verification. There is no recorded `PASS` outcome in either verification file.
+
+**Finding:** A verification stage should not be treated as a substitute for retrieval-quality checks. The system needs to assess whether the retrieved knowledge is relevant before relying on it to support a diagnosis.
+
+## 5. Combined System Implications
+
+The experiments suggest several practical considerations for AI-assisted RCA:
+
+- Structured retrieval provides predictable matching for incidents represented in the predefined taxonomy.
+- Semantic retrieval can accommodate some differences in incident wording but may return weakly relevant candidates.
+- Similarity scores do not establish that retrieved knowledge is appropriate for a specific incident.
+- LLM-generated reports may turn retrieved information into plausible explanations that are not fully supported by the incident evidence.
+- Verification responses may be incomplete or inconclusive.
+- A revised report may still contain unsupported statements.
+- Unknown incidents require explicit handling when no sufficiently relevant knowledge is available.
+- Human review remains important when the evidence does not support a confident diagnosis.
+
+These observations support evaluating retrieval relevance, evidence grounding, uncertainty handling, and revision quality as separate parts of the system.
+
+## 6. Limitations
+
+The findings are based on a small, manually constructed set of six core incident cases. They should be interpreted as exploratory engineering observations rather than general performance measurements.
+
+The main limitations are:
 
 - The knowledge base is relatively small and manually authored.
 - The paraphrased UI-selector case is a limited robustness test, not a comprehensive paraphrase evaluation.
-- The semantic retriever uses a fixed top-k value of three without a calibrated similarity threshold or abstention mechanism.
-- The experiments do not establish that semantic retrieval will generalize to other automation platforms.
-- The verifier is itself LLM-based and may produce false-positive or false-negative assessments.
-- The revised reports have not been independently validated through a comprehensive human-expert evaluation.
-- The limited test set does not establish the system's ability to resolve previously unseen production incidents.
+- Semantic retrieval uses a fixed top-k value of three without a calibrated similarity threshold or abstention mechanism.
+- The verification results contain three blank verifier responses in each configuration.
+- The semantic Terminal Session case has no recorded revised RCA report.
+- The available results do not establish why the verifier outputs are missing.
+- The experiments do not include a comprehensive independent human-expert assessment of every generated and revised report.
+- Generalization to other automation platforms has not been demonstrated.
+- Production-level reliability has not been established.
 
-The results should therefore be interpreted as exploratory engineering findings rather than evidence that the system can autonomously resolve production incidents.
+These limitations prevent strong claims about overall diagnostic accuracy, verification effectiveness, or autonomous incident resolution.
 
-## 6. Future Research Directions
+## 7. Future Research Directions
 
-1. **Evaluate retrieval relevance independently.** Assess whether retrieved root-cause and recovery candidates are appropriate for each incident, separately from the generated RCA report.
-2. **Investigate calibrated abstention.** Determine when similarity scores and other retrieval signals are insufficient to support a diagnosis.
-3. **Extend verification coverage.** Evaluate whether verification checks both report grounding and retrieval relevance.
-4. **Measure revision quality.** Track which unsupported claims are removed, which are retained, and whether new unsupported statements are introduced.
-5. **Expand the evaluation dataset.** Include more incident categories, paraphrases, ambiguous logs, and unknown incidents.
-6. **Improve experimental reproducibility.** Record model configurations, prompt versions, retrieval settings, verifier decisions, and revision outputs for each experiment.
-7. **Introduce independent assessment.** Use explicit evaluation criteria and, where feasible, expert-reviewed annotations to assess final-report grounding and diagnostic quality.
+1. **Evaluate retrieval relevance independently.** Assess whether retrieved root-cause and recovery candidates are appropriate for each incident.
+2. **Investigate retrieval abstention.** Explore thresholds or other mechanisms for identifying when retrieved candidates are insufficiently relevant to support a diagnosis.
+3. **Strengthen evidence grounding.** Distinguish observed incident details from retrieved knowledge, hypotheses, and unverified inferences.
+4. **Improve verification coverage.** Investigate how the verifier can assess both report grounding and the relevance of retrieved knowledge.
+5. **Measure revision quality.** Examine which unsupported claims are removed, which are retained, and whether revision introduces new unsupported statements.
+6. **Expand the evaluation dataset.** Include more incident categories, ambiguous logs, paraphrases, and previously unseen incidents.
+7. **Introduce independent assessment.** Use expert-reviewed annotations and explicit evaluation criteria to assess diagnostic quality and final-report grounding.
 
-## 7. Conclusion
+## 8. Conclusion
 
-The central finding is that reliable AI-assisted RCA requires more than semantic matching or a verification step alone.
+The central finding is that dependable AI-assisted RCA requires more than semantic matching or adding an LLM-based verification step.
 
-The system must retrieve relevant knowledge, distinguish observed evidence from hypotheses, communicate uncertainty accurately, and avoid introducing unsupported claims during report generation and revision.
+A useful system must retrieve relevant knowledge, distinguish observed evidence from hypotheses, communicate uncertainty, and avoid presenting unsupported explanations as confirmed diagnoses.
 
-The current experiments suggest that structured retrieval, semantic retrieval, and verification-assisted revision address different aspects of the problem. However, retrieval relevance, verifier assessment, and final-report correctness remain distinct concerns.
+The experiments show that structured retrieval, semantic retrieval, and verification-assisted revision address different parts of this problem, while also exposing limitations that need further engineering and evaluation.
 
-Further evaluation is needed before making broader claims about reliability, generalization, or production readiness.
+The objective is not to replace developer judgement with autonomous model-generated conclusions, but to build an assistant that helps developers investigate automation failures while making the boundaries of its evidence and reasoning clear.
