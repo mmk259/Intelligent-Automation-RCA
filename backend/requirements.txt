@@ -1,7 +1,7 @@
-fastapi
-uvicorn[standard]
-openai
-pandas
-openpyxl
-sentence-transformers
-pydantic
+fastapi==0.141.1
+uvicorn[standard]==0.52.4
+openai==3.60.0
+pandas==3.0.3
+openpyxl==3.1.5
+sentence-transformers==6.0.1
+pydantic==2.13.5
