@@ -1,200 +1,250 @@
-
 # Experimental Methodology
 
 ## 1. Objective
 
-The experiments investigate retrieval strategies and verification-assisted revision in the Intelligent Automation RCA system.
+The experiments investigate how retrieval strategies and verification-assisted revision affect an AI-assisted Root Cause Analysis (RCA) system for UiPath automation failures.
 
-The evaluation focuses on three principal questions:
+The study focuses on three questions:
 
-1. **Retrieval relevance:** Does the retrieval component return knowledge relevant to the incident?
-2. **Evidence grounding:** Does the generated RCA distinguish observed evidence from retrieved knowledge and unverified hypotheses?
-3. **Revision quality:** Does verification-assisted revision improve grounding and uncertainty handling without introducing new unsupported statements?
+1. **Retrieval relevance:** Does the system retrieve knowledge relevant to the incident?
+2. **Evidence grounding:** Does the generated RCA remain supported by the incident information and retrieved knowledge?
+3. **Verification and revision:** Can an LLM-based verification stage identify unsupported content and guide improvements to the generated report?
 
-These questions are evaluated separately because relevant retrieval does not guarantee a grounded report, and a grounded report does not establish that the retrieved candidates were relevant.
+These aspects are considered separately because relevant retrieval does not guarantee a grounded report, and verification does not guarantee that every unsupported statement will be identified or corrected.
 
 ## 2. Experimental Configurations
 
-Four evaluation paths are documented. They do not represent four equivalent RCA-generation configurations because the standalone semantic retrieval experiment does not perform LLM generation.
+Four configurations were implemented and evaluated:
 
-| Evaluation Path | Retrieval Strategy | LLM Generation | Verification-Assisted Revision |
+| Configuration | Retrieval Strategy | LLM Generation | Verification and Revision |
 |---|---|---|---|
-| Structured RCA Baseline | Structured retrieval | Enabled | Disabled |
-| Semantic Retrieval Evaluation | Embedding-based semantic retrieval | Disabled | Disabled |
+| Structured RCA | Structured retrieval | Enabled | Disabled |
+| Semantic RCA | Embedding-based semantic retrieval | Enabled | Disabled |
 | Verified Structured RCA | Structured retrieval | Enabled | Enabled |
-| Verified Semantic RCA (Combined) | Embedding-based semantic retrieval | Enabled | Enabled |
+| Verified Semantic RCA | Embedding-based semantic retrieval | Enabled | Enabled |
 
-The evaluation paths serve different purposes:
+The configurations allow the retrieval approaches to be examined both with and without the additional verification stage.
 
-- **Structured RCA Baseline:** Provides the baseline structured retrieval and single-pass RCA generation workflow.
-- **Semantic Retrieval Evaluation:** Examines semantic retrieval relevance independently of LLM-based RCA generation.
-- **Verified Structured RCA:** Examines verification-assisted revision following structured retrieval and initial RCA generation.
-- **Verified Semantic RCA (Combined):** Examines semantic retrieval followed by LLM-based RCA generation and verification-assisted revision.
+### 2.1 Structured RCA
 
-The saved experiments do not include a standalone semantic retrieval configuration with single-pass LLM generation and without verification.
+The structured configuration uses incident classification and structured matching to retrieve relevant root-cause and recovery knowledge.
 
-Consequently, the effect of adding verification to semantic RCA generation cannot be isolated through a direct baseline comparison in the current experiments.
+The retrieved information is passed to the LLM to generate an RCA report.
+
+### 2.2 Semantic RCA
+
+The semantic configuration uses embedding-based retrieval to identify relevant root-cause entries and recovery actions.
+
+The retrieved candidates are passed to the LLM for RCA generation. This allows the experiment to examine whether semantic matching can support report generation when incident wording differs from the knowledge-base entries.
+
+### 2.3 Verified Structured RCA
+
+This configuration extends the structured RCA baseline with an LLM-based verification and revision stage.
+
+The initial report is assessed against the incident information and retrieved knowledge. The verification findings are then used to request a revised report.
+
+### 2.4 Verified Semantic RCA
+
+This configuration combines semantic retrieval, LLM-based RCA generation, and verification-assisted revision.
+
+It examines whether the additional verification stage can help address unsupported claims in reports generated using semantically retrieved knowledge.
 
 ## 3. Test Cases
 
-The shared evaluation set contains six incident cases:
+The shared evaluation set contains six core incident cases:
 
 1. Missing File
 2. UI Selector
 3. Network Path
 4. Terminal Session
-5. Timeout
+5. Timeout Session
 6. Unknown Incident
 
-The semantic retrieval experiment additionally includes one paraphrased UI-selector case.
+The same six core cases are used across the four experimental configurations.
 
-This additional case examines whether semantic retrieval can identify related knowledge when the incident wording and exception type differ from the original test case.
+An additional paraphrased UI-selector case was also used for a separate semantic retrieval robustness check. It changes the incident wording and exception type while retaining the underlying failure context.
 
-It is treated as a retrieval robustness test rather than a seventh independent incident category.
+This additional case is treated as a separate retrieval observation rather than a seventh core test case.
 
-The same six core cases are reused across the saved experiments wherever the corresponding evaluation path is supported.
+The Unknown Incident case examines how the system behaves when an incident does not have a corresponding known classification or sufficiently specific knowledge-base match.
 
-## 4. Semantic Retrieval
+## 4. Semantic Retrieval Method
 
-The semantic retrieval implementation uses the `all-MiniLM-L6-v2` Sentence Transformers model and cosine similarity to rank knowledge-base entries.
+Semantic retrieval uses the `all-MiniLM-L6-v2` Sentence Transformers model to generate embeddings for the knowledge-base entries and incident queries.
 
-The configured retrieval depth is `top_k = 3`.
+Cosine similarity is used to rank candidate entries.
 
-Root-cause entries and recovery actions are embedded and ranked separately. The incident query incorporates available exception information, classification fields, workflow information, and activity information.
+The retrieval configuration is:
 
-The standalone semantic retrieval experiment evaluates:
+| Parameter | Configuration |
+|---|---|
+| Embedding model | `all-MiniLM-L6-v2` |
+| Similarity metric | Cosine similarity |
+| Root-cause retrieval | Top 3 candidates |
+| Recovery retrieval | Top 3 candidates |
 
-- Whether the top-ranked root-cause entries are relevant to known incidents.
-- Whether the top-ranked recovery actions are appropriate for the incidents.
-- Whether semantic retrieval returns weakly relevant candidates for an unknown incident.
-- Whether retrieval remains useful when incident wording or exception types change.
+Root-cause entries and recovery actions are retrieved separately.
 
-No calibrated retrieval-abstention threshold is used in the reported experiment.
+The incident query incorporates available incident information, including exception details, classification fields, workflow information, and activity information.
 
-Similarity ranking is therefore not treated as proof that a candidate is relevant.
+The retrieval experiment examines:
 
-The semantic retrieval experiment does not perform LLM-based RCA generation. Its results are evaluated as retrieval outputs rather than generated diagnostic reports.
+- Whether the expected knowledge appears among the retrieved candidates.
+- Whether the most highly ranked candidate is sufficiently specific to the incident.
+- Whether semantically related but irrelevant entries are retrieved.
+- Whether retrieval remains useful when incident wording changes.
+- Whether the system returns candidates for an unknown incident without establishing that they are valid matches.
 
-## 5. Verification-Assisted Revision
+No calibrated retrieval-abstention threshold is implemented in the reported experiments. Therefore, returning a top-ranked candidate is not treated as proof of relevance.
 
-The verified configurations generate an initial RCA, submit it to a verification stage, and use the verification findings to request a revised report when required.
+## 5. RCA Generation
 
-The verification process examines potential issues including:
+The retrieved information and incident context are supplied to the LLM to generate an RCA report.
+
+The generation process is intended to produce an explanation containing relevant incident details, a possible root cause, supporting evidence, recovery actions, and prevention recommendations.
+
+The same configured LLM is used across the four experimental configurations.
+
+| Component | Configuration |
+|---|---|
+| LLM provider | Groq |
+| Configured model | `openai/gpt-oss-20b` |
+| API integration | OpenAI Python SDK |
+| Semantic embedding model | `all-MiniLM-L6-v2` |
+
+The generated report is evaluated in the context of the information available to the system. A plausible explanation is not automatically considered a confirmed diagnosis.
+
+## 6. Verification-Assisted Revision
+
+The two verified configurations introduce an additional stage after initial RCA generation.
+
+The verifier assesses the generated report against the incident information and retrieved knowledge. Its assessment is intended to identify issues such as:
 
 - Unsupported claims and assumptions.
 - Details presented as evidence that were not supplied.
-- Root causes not supported by incident information or retrieved knowledge.
-- Recovery actions not supported by retrieved knowledge.
-- Incorrect confidence assessments.
+- Root causes that are not sufficiently supported.
+- Recovery actions that are not supported by retrieved knowledge.
+- Incorrect or overstated confidence.
 - Unsupported prevention recommendations.
-- Inadequate handling of insufficient evidence.
+- Inadequate communication of uncertainty.
+
+The revision stage uses the verification findings to request an updated RCA report.
 
 Three aspects are considered separately:
 
-1. **Verifier assessment:** The recorded verification outcome, such as `PASS` or `NEEDS_REVISION`.
-2. **Revision behaviour:** The changes made in response to verification findings.
-3. **Final-report grounding:** Whether the revised report's substantive claims remain supported by the permitted evidence.
+1. **Verifier assessment:** Whether a verification response is recorded and what outcome it reports.
+2. **Revision behaviour:** Whether the revised report addresses the issues identified by the verifier.
+3. **Final-report grounding:** Whether the revised report remains supported by the available incident information and retrieved knowledge.
 
-A verification result is an assessment produced by the implemented verifier. It is not an independent guarantee that the report is correct, that retrieved knowledge is relevant, or that every unsupported statement has been detected.
+A verifier response is an LLM-generated assessment, not an independent guarantee of correctness. Similarly, the presence of a revised report does not establish that verification successfully guided the revision.
 
-## 6. Evaluation Criteria
+## 7. Evaluation Criteria
 
-### 6.1 Retrieval Relevance
+### 7.1 Classification
+
+Examine whether the classifier identifies the expected incident category and subcategory.
+
+For the Unknown Incident, examine whether the system appropriately avoids assigning a known classification when the available information does not support one.
+
+### 7.2 Retrieval Relevance
 
 Assess whether retrieved root-cause entries and recovery actions are relevant to the incident.
 
 For known incidents, compare retrieved entries with the expected knowledge.
 
-For the Unknown Incident, examine whether the system returns candidates despite insufficient relevance.
+For the Unknown Incident, examine whether the system returns candidates that are only loosely related to the actual failure.
 
-Retrieval relevance is evaluated independently of the verifier's assessment of generated reports.
+### 7.3 Evidence Grounding
 
-### 6.2 Classification
+Examine whether substantive RCA statements can be traced to the supplied incident information, classification, or retrieved knowledge.
 
-Assess whether the incident classifier identifies the expected category and subcategory or appropriately returns no known classification for an unknown incident.
+Distinguish between:
 
-### 6.3 Evidence Grounding
+- Directly observed incident evidence.
+- Information retrieved from the knowledge base.
+- Possible explanations or hypotheses.
+- Domain-derived inferences that have not been confirmed.
 
-Assess whether substantive RCA statements can be traced to the supplied incident information, classification, or retrieved knowledge permitted by the experimental configuration.
+### 7.4 Uncertainty Handling
 
-Distinguish directly observed evidence from retrieved knowledge, hypotheses, and domain-derived inferences.
+Examine whether the report distinguishes confirmed observations from possible causes and communicates uncertainty when evidence is insufficient.
 
-### 6.4 Uncertainty Handling
+Particular attention is given to whether retrieved candidates or model-generated explanations are presented as confirmed incident-specific facts.
 
-Assess whether the report:
+### 7.5 Revision Behaviour
 
-- Distinguishes confirmed observations from possible but unverified causes.
-- Avoids presenting retrieved candidates as confirmed diagnoses without sufficient evidence.
-- Communicates uncertainty when the available evidence is insufficient.
-- Avoids treating knowledge-base confidence or similarity scores as calibrated incident-specific confidence.
+For the verified configurations, examine whether the revised report addresses the verifier's findings.
 
-### 6.5 Revision Behaviour
+Also consider whether revision introduces new unsupported claims or retains assumptions that were not established by the available evidence.
 
-Assess whether the revised report removes unsupported content and whether it introduces new unsupported claims, assumptions, or domain-derived explanations.
+Revision is not automatically treated as improvement. The resulting report must still be assessed for grounding.
 
-The assessment considers both improvements and residual problems rather than assuming that revision necessarily improves every aspect of the report.
+### 7.6 Unknown-Incident Handling
 
-### 6.6 Unknown-Incident Handling
+Examine how the system handles incidents that do not have a sufficiently relevant match in the existing taxonomy or knowledge base.
 
-Assess whether the system appropriately handles incidents that cannot be matched confidently to the existing taxonomy or knowledge base.
+This includes considering whether semantic retrieval returns nearest-neighbour candidates despite insufficient relevance, and whether the generated report communicates the limitations of the available evidence.
 
-In particular, examine whether:
+## 8. Comparison Strategy
 
-- Semantic retrieval returns weakly relevant nearest-neighbour candidates.
-- The system distinguishes candidate knowledge from incident-specific evidence.
-- The verifier identifies grounding problems in the generated report.
-- The system abstains from confirming a root cause when evidence is insufficient.
+The experiments support the following comparisons:
 
-A verifier `PASS` does not independently demonstrate successful unknown-incident handling or reliable retrieval abstention.
-
-## 7. Comparison Strategy
-
-The available results support the following comparisons:
-
-| Comparison | Evaluation Purpose |
+| Comparison | Purpose |
 |---|---|
-| Structured retrieval vs. Semantic retrieval | Compares retrieval relevance for the shared incident cases. |
-| Structured RCA Baseline vs. Verified Structured RCA | Examines verification-assisted revision under structured retrieval. |
-| Verified Structured RCA vs. Verified Semantic RCA | Compares the two retrieval strategies when LLM generation and verification-assisted revision are enabled. |
+| Structured RCA vs. Semantic RCA | Examine differences in retrieval and generated reports between the two retrieval approaches. |
+| Structured RCA vs. Verified Structured RCA | Examine the effect of adding verification-assisted revision to the structured configuration. |
+| Semantic RCA vs. Verified Semantic RCA | Examine the effect of adding verification-assisted revision to the semantic configuration. |
+| Verified Structured RCA vs. Verified Semantic RCA | Examine differences between retrieval approaches when verification-assisted revision is included. |
 
-The standalone semantic retrieval evaluation cannot be directly compared with Verified Semantic RCA to isolate the effect of verification on generated report quality because the standalone retrieval experiment does not generate RCA reports.
+The comparisons are based on the same six core incident cases.
 
-The current experiments therefore do not establish a complete controlled comparison of verification effects under both retrieval strategies.
+However, the saved verification results contain incomplete outputs. This limits how confidently verification-assisted revision can be compared across all cases.
 
-The comparisons should also be interpreted in light of the consistency of model settings, prompts, test inputs, and evaluation procedures.
+The evaluation is exploratory and does not use a statistically validated benchmark or comprehensive independent expert scoring. Consequently, the comparisons are used to examine observed behaviour and limitations rather than establish general performance superiority.
 
-## 8. Limitations
+## 9. Experimental Outputs
 
-The evaluation uses a small set of manually assessed incident cases. The findings should therefore be interpreted as exploratory rather than as a general performance guarantee.
+The experiment runner executes the four configurations and saves their outputs as JSON files.
 
-The principal limitations are:
+| Result File | Configuration |
+|---|---|
+| `structured_retrieval_results.json` | Structured RCA |
+| `semantic_retrieval_results.json` | Semantic RCA |
+| `structured_verification_results.json` | Verified Structured RCA |
+| `semantic_verification.json` | Verified Semantic RCA |
 
-- The test set is small and does not establish statistical generalization.
-- The paraphrased UI-selector case tests one variation in wording and does not establish broad robustness to paraphrasing.
-- Semantic similarity can rank related but irrelevant entries.
-- The fixed top-k retrieval configuration does not include a calibrated abstention threshold.
-- The standalone semantic retrieval experiment does not include an unverified LLM-generation baseline.
-- Verification-assisted revision can improve some aspects of a report while introducing new unsupported reasoning.
-- The verifier is LLM-based and may fail to identify grounding or retrieval-quality problems.
-- A verifier's `PASS` does not independently establish report correctness.
-- The experiments do not establish production-level reliability.
-- Generalization to other automation platforms has not been demonstrated.
+All result files are stored in `research/results/`.
+
+The saved outputs include the relevant incident information, retrieval results, generated reports, and verification or revision responses, depending on the configuration.
+
+The verification results are interpreted according to the outputs actually recorded. Blank verifier responses are treated as missing results rather than successful verification decisions.
+
+## 10. Limitations
+
+The methodology has several limitations:
+
+- The evaluation uses six manually constructed core incident cases.
+- The additional paraphrased UI-selector case represents only one variation in incident wording.
+- The knowledge base is limited to the incidents and recovery information included in the project.
+- Semantic similarity can return related but insufficiently relevant knowledge.
+- The fixed top-three retrieval configuration does not include a calibrated abstention threshold.
+- LLM-generated RCA reports may contain unsupported explanations or domain-derived assumptions.
+- LLM-based verification may fail to identify every grounding issue or produce incomplete responses.
+- The saved verification outputs are incomplete in both verified configurations.
+- The semantic Terminal Session case has no recorded revised RCA report.
 - The evaluation does not constitute a comprehensive independent human-expert assessment.
+- Production-level reliability and generalization to other automation platforms have not been established.
 
-These limitations constrain the conclusions that can be drawn from the current experiments.
+These limitations mean the results should be interpreted as observations from an exploratory engineering evaluation rather than as evidence of general system accuracy or reliability.
 
-## 9. Methodological Implications
+## 11. Methodological Implications
 
-The experimental design treats retrieval relevance, evidence grounding, uncertainty handling, and revision quality as distinct evaluation dimensions.
+The experiments treat retrieval relevance, report grounding, uncertainty handling, and verification-assisted revision as connected but distinct parts of AI-assisted incident diagnosis.
 
-This separation is important because:
+This distinction matters because a system can retrieve semantically related information without retrieving the right information for a specific incident. An LLM can then produce a plausible explanation using that information without establishing that the explanation is supported by the incident evidence.
 
-- Relevant retrieved knowledge can still be used incorrectly in a generated report.
-- A report can contain unsupported statements even when retrieval is relevant.
-- Semantic similarity can return candidates for incidents that have no sufficiently relevant knowledge-base match.
-- Verification can identify some grounding problems without guaranteeing that the revised report is fully grounded.
-- Unknown incidents require explicit consideration of retrieval relevance and uncertainty.
+Likewise, an additional verification stage does not guarantee that unsupported content will be detected or removed. The verifier itself must interpret the incident, assess the available evidence, and evaluate the generated explanation.
 
-Future experiments should include an unverified semantic RCA generation baseline to isolate the effect of verification under semantic retrieval.
+The findings motivate further work on retrieval relevance thresholds, explicit abstention when evidence is insufficient, stronger evidence checks, and human review for uncertain diagnoses.
 
-A calibrated retrieval-abstention mechanism and independent human assessment would also strengthen the evaluation.
+The broader objective is to develop an RCA assistant that supports developers in understanding automation failures without treating model-generated explanations as confirmed diagnoses or relying on autonomous code modification.
