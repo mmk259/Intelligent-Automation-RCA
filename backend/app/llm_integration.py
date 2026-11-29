@@ -143,10 +143,12 @@ def generate_rca(incident, classification, root_causes, recovery_actions):
                 "role": "user",
                 "content": prompt
             }
-        ]
+        ],
+        max_completion_tokens=8192,
+        reasoning_effort="low",
+        include_reasoning=False
     )
-
-    return response.choices[0].message.content
+    return _extract_completion_text(response, "verification")
 
 if __name__ == "__main__":
     sample_incident = {
