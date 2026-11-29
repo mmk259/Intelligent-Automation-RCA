@@ -127,6 +127,51 @@ Intelligent-Automation-RCA/
 └── README.md
 ```
 
+
+## Example API Interaction
+
+The project exposes a FastAPI endpoint (`POST /analyze`) that accepts an automation execution log and returns the parsed incident, classification, retrieved root causes, recovery actions, and generated RCA report.
+
+### Request
+
+A sanitized UiPath incident involving a missing Excel workbook is submitted to the endpoint.
+
+```json
+{
+  "log": "State: Faulted\nProcess: Invoice_Processing\nWorkflow: Invoice_Processing.xaml\nActivity: Read Invoice Workbook\nRaw message: Workbook does not exist\nException: System.IO.FileNotFoundException\nRobot: TestRobot\nInput Values: Invoice_2026_09.xlsx"
+}
+```
+
+### Response (Excerpt)
+
+The system identifies the incident as a missing file and retrieves a possible root cause and relevant recovery guidance.
+
+```json
+{
+  "classification": {
+    "incident_id": "FILE-001",
+    "category_id": "FILE",
+    "subcategory": "Missing File",
+    "confidence": 0.8
+  },
+  "root_causes": [
+    {
+      "possible_root_cause": "Incorrect file path",
+      "confidence": "High"
+    }
+  ],
+  "recovery_actions": [
+    {
+      "suggested_recovery": "Verify that the configured file path exists before execution.",
+      "automation_level": "Manual"
+    }
+  ]
+}
+```
+
+The actual API response also includes parsed incident details and a complete generated RCA report. The example is abbreviated for readability.
+
+
 ## Setup and Usage
 
 ### 1. Clone the repository
