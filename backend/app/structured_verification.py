@@ -330,8 +330,7 @@ def verify_rca(
             }
         ],
         max_completion_tokens = 8192,
-        reasoning_effort = "low",
-        include_reasoning = False
+        reasoning_effort = "low"
     )
     return _extract_completion_text(response, "verification")
 
@@ -658,8 +657,7 @@ def revise_rca(
             }
         ],
         max_completion_tokens=8192,
-        reasoning_effort="low",
-        include_reasoning=False
+        reasoning_effort="low"
     )
     return _extract_completion_text(response, "revision")
 

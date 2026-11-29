@@ -165,8 +165,7 @@ def generate_rca(incident, classification, root_causes, recovery_actions):
             }
         ],
         max_completion_tokens=8192,
-        reasoning_effort="low",
-        include_reasoning=False
+        reasoning_effort="low"
     )
     return _extract_completion_text(response, "baseline RCA generation")
 
