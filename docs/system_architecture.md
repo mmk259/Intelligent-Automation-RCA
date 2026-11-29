@@ -229,5 +229,3 @@ This direction could enable support for multiple automation platforms while keep
 
 However, future extensibility should not be confused with functionality that has already been implemented or evaluated.
 ```
-
-Once you've replaced it, we'll move to `docs/ai_diagnosis_pipeline.md`. That's the last major architecture document to align with the actual implementation.
