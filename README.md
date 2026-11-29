@@ -1,4 +1,3 @@
-
 # Intelligent Automation RCA
 
 An experimental project for analyzing UiPath execution logs and generating Root Cause Analysis (RCA) reports using structured retrieval, semantic retrieval, and Large Language Models (LLMs).
