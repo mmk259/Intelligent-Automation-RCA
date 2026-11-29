@@ -1,66 +1,70 @@
-
 # Evaluation
 
 ## 1. Evaluation Objective
 
-This evaluation examines the Intelligent Automation RCA system across incident classification, knowledge retrieval, recovery recommendation, RCA generation, evidence grounding, uncertainty handling, and unknown-incident handling.
+This evaluation examines an AI-assisted Root Cause Analysis (RCA) system for UiPath automation failures. It focuses on how retrieval methods affect the knowledge supplied to an LLM, and whether verification-assisted revision can help identify and address unsupported content in generated RCA reports.
 
-Four controlled configurations are evaluated:
+Four configurations were implemented:
 
-1. **Structured RCA** — structured retrieval with single-pass LLM generation.
-2. **Semantic RCA** — semantic retrieval with single-pass LLM generation.
-3. **Verified Structured RCA** — structured retrieval with V2 verification and revision.
-4. **Verified Semantic RCA (Combined)** — semantic retrieval with V2 verification and revision.
+1. **Structured RCA** – structured knowledge retrieval followed by single-pass LLM generation.
+2. **Semantic RCA** – embedding-based semantic retrieval followed by single-pass LLM generation.
+3. **Verified Structured RCA** – structured retrieval followed by LLM-based verification and revision.
+4. **Verified Semantic RCA** – semantic retrieval followed by LLM-based verification and revision.
 
-The same six representative incident cases are used across the four configurations wherever the corresponding experiment is supported:
+The experiments use six core incident cases:
 
 - Missing File
 - UI Selector
 - Network Path
 - Terminal Session
-- Timeout
+- Timeout Session
 - Unknown Incident
 
-The semantic retrieval experiment additionally includes one paraphrased UI-selector case as a robustness test. This additional case is not included in the main six-case comparison.
+An additional paraphrased UI-selector case was used for a separate semantic retrieval robustness check. It is not included in the six-case comparison.
 
-The experimental design keeps the underlying LLM model consistent across configurations. Structured retrieval, semantic retrieval, and verification-assisted revision are evaluated as separate components to help distinguish their respective effects.
+This is a small engineering evaluation using manually constructed incidents and knowledge entries. It is not a statistically representative benchmark.
 
-The evaluation is an initial controlled engineering study, not a statistically representative benchmark.
+## 2. Experimental Configurations
 
-## 2. Evaluation Configurations
+### 2.1 Structured RCA
 
-### 2.1 Structured RCA Baseline
+The structured baseline uses incident classification and structured retrieval to identify relevant root-cause and recovery-action entries.
 
-The baseline configuration uses:
-
-- Structured incident classification
-- Structured root-cause retrieval
-- Structured recovery retrieval
-- Single-pass LLM-based RCA generation
+The retrieved information is passed to the LLM to generate an RCA report.
 
 **Pipeline:**
 
 ```text
-Incident
-   ↓
+Execution Log
+      |
+      v
+Incident Parsing
+      |
+      v
 Structured Classification
-   ↓
+      |
+      v
 Structured Root-Cause Retrieval
-   ↓
+      |
+      v
 Structured Recovery Retrieval
-   ↓
-Single-Pass RCA Generation
+      |
+      v
+LLM-Based RCA Generation
+      |
+      v
+RCA Report
 ```
 
-This configuration serves as the reference for the subsequent experiments.
+Saved results:
 
-The saved baseline outputs should be identified using the actual result files in the repository. Do not use the legacy filename `baseline_results.json` unless that file exists.
+- `research/results/structured_retrieval_results.json`
 
 ### 2.2 Semantic RCA
 
-The semantic RCA configuration replaces structured knowledge retrieval with embedding-based semantic retrieval.
+The semantic configuration uses embedding-based retrieval instead of relying solely on structured matching.
 
-The retrieval configuration uses:
+The retrieval setup is:
 
 | Parameter | Configuration |
 |---|---|
@@ -68,544 +72,258 @@ The retrieval configuration uses:
 | Similarity metric | Cosine similarity |
 | Root-cause retrieval | Top-k = 3 |
 | Recovery retrieval | Top-k = 3 |
-| RCA generation | Baseline single-pass LLM generation |
+| RCA generation | Single-pass LLM generation |
 
-**Pipeline:**
+The retrieved candidates are passed to the LLM to generate an RCA report.
 
-```text
-Incident
-   ↓
-Structured Classification
-   ↓
-Semantic Root-Cause Retrieval
-   ↓
-Semantic Recovery Retrieval
-   ↓
-Single-Pass RCA Generation
-```
+Semantic retrieval can identify related knowledge even when the wording differs from the knowledge-base entries. However, similarity does not guarantee that a retrieved entry is relevant to the actual incident.
 
-Semantic retrieval can return candidates even when structured classification fails. However, returning candidates does not establish that those candidates are relevant or sufficient for diagnosis.
+The Unknown Incident case is particularly useful for examining this limitation because semantic retrieval can still return its nearest candidates even when structured classification does not identify a known incident.
 
-The six core cases are reused for comparison with structured retrieval. The additional paraphrased UI-selector case assesses whether semantic retrieval can identify relevant knowledge when the wording and exception type change.
-
-The experiment demonstrates that semantic retrieval can identify relevant knowledge for several known incidents. However, the unrestricted top-k approach can also return weakly related or irrelevant candidates.
-
-The saved semantic retrieval outputs are located at:
+Saved results:
 
 - `research/results/semantic_retrieval_results.json`
 
 ### 2.3 Verified Structured RCA
 
-The verified structured configuration retains the baseline classification and retrieval pipeline and adds the V2 verification and revision process.
+This configuration adds a verification and revision stage to the structured baseline.
+
+After the initial RCA report is generated, the verifier assesses its claims against the incident information, classification, and retrieved knowledge. The revision stage is then prompted to address the verifier's findings.
 
 **Pipeline:**
 
 ```text
-Incident
-   ↓
-Structured Classification
-   ↓
-Structured Root-Cause Retrieval
-   ↓
-Structured Recovery Retrieval
-   ↓
+Execution Log
+      |
+      v
+Parsing and Classification
+      |
+      v
+Structured Retrieval
+      |
+      v
 Initial RCA Generation
-   ↓
-V2 RCA Verification
-   ↓
-Verification Findings
-   ↓
-RCA Revision
-   ↓
-Revised Structured RCA
+      |
+      v
+LLM-Based Verification
+      |
+      v
+Revision Based on Verification
+      |
+      v
+Revised RCA Report
 ```
 
-The verifier assesses the generated RCA against the permitted evidence sources:
+The verification process is intended to examine issues such as:
 
-- Observed incident information
-- Structured classification
-- Retrieved root-cause knowledge
-- Retrieved recovery-action knowledge
-
-The verification process checks for issues including:
-
-- Unsupported claims
-- Invented evidence
-- Incorrect evidence classification
-- Unsupported root-cause claims
-- Unsupported recovery actions
-- Unsupported model-generated content
-- Incorrect confidence assessments
+- Claims not supported by the incident information
+- Invented or incorrectly interpreted evidence
+- Root-cause statements presented with more certainty than the evidence allows
+- Recovery actions that are not supported by retrieved knowledge
 - Unsupported prevention recommendations
-- Inadequate handling of insufficient evidence
-- Other grounding problems
+- Inadequate handling of uncertainty
 
-Substantive unsupported claims or evidence can trigger a `NEEDS_REVISION` outcome under the verifier's decision criteria.
+The verifier can return `NEEDS_REVISION` when it identifies issues under its implemented criteria.
 
-The revision stage is instructed to use the original incident information, classification, retrieved knowledge, and verification findings.
-
-The same configured LLM, `gpt-oss:20b-cloud`, is used for generation, verification, and revision.
-
-The V2 verifier was frozen before the Combined experiment to avoid further prompt tuning specifically for that configuration.
-
-The saved structured verification results are located at:
+The saved results are located at:
 
 - `research/results/structured_verification_results.json`
 
-### 2.4 Verified Semantic RCA (Combined)
+### 2.4 Verified Semantic RCA
 
-The Combined configuration integrates semantic retrieval with the V2 verification and revision process.
-
-It is not a fifth experimental method. It combines the two experimental components:
-
-1. Semantic retrieval
-2. V2 verification and revision
+The verified semantic configuration combines semantic retrieval with the same verification-assisted revision approach.
 
 **Pipeline:**
 
 ```text
-Incident
-   ↓
-Structured Classification
-   ↓
-Semantic Root-Cause Retrieval
-   ↓
-Semantic Recovery Retrieval
-   ↓
+Execution Log
+      |
+      v
+Parsing and Classification
+      |
+      v
+Semantic Retrieval
+      |
+      v
 Initial RCA Generation
-   ↓
-V2 RCA Verification
-   ↓
-Verification Findings
-   ↓
-RCA Revision
-   ↓
-Revised Semantic RCA
+      |
+      v
+LLM-Based Verification
+      |
+      v
+Revision Based on Verification
+      |
+      v
+Revised RCA Report
 ```
 
-The configuration uses the same `all-MiniLM-L6-v2` retrieval setup and frozen V2 verifier.
+This configuration examines whether verification can help address unsupported claims when the initial report is based on embedding-retrieved knowledge.
 
-The same configured LLM, `gpt-oss:20b-cloud`, is used for generation, verification, and revision.
-
-This configuration supports two principal comparisons:
-
-- **Semantic RCA vs. Verified Semantic RCA:** Examines the effect of adding verification and revision to semantic retrieval.
-- **Verified Structured RCA vs. Verified Semantic RCA:** Examines differences between structured and semantic retrieval when verification is applied.
-
-The saved semantic verification results are located at:
+The saved results are located at:
 
 - `research/results/semantic_verification.json`
 
-## 3. Four-Configuration Experimental Design
+## 3. Model and Implementation
 
-| Configuration | Classification | Retrieval | Initial generation | Verification | Revision |
-|---|---|---|---|---|---|
-| Structured RCA | Structured | Structured | Single-pass LLM | None | None |
-| Semantic RCA | Structured | Semantic | Single-pass LLM | None | None |
-| Verified Structured RCA | Structured | Structured | Single-pass LLM | V2 verifier | V2 revision |
-| Verified Semantic RCA (Combined) | Structured | Semantic | Single-pass LLM | V2 verifier | V2 revision |
+The LLM integration uses the OpenAI Python SDK with the Groq API endpoint.
 
-The principal comparisons are:
-
-| Comparison | Primary question |
+| Component | Configuration |
 |---|---|
-| Structured RCA vs. Semantic RCA | What changes when structured retrieval is replaced by semantic retrieval? |
-| Structured RCA vs. Verified Structured RCA | What changes when V2 verification and revision are added to structured retrieval? |
-| Semantic RCA vs. Verified Semantic RCA | Does verification remain useful when retrieval is semantic? |
-| Verified Structured RCA vs. Verified Semantic RCA | How do the retrieval methods differ when both use verification? |
+| LLM provider | Groq |
+| Configured model | `openai/gpt-oss-20b` |
+| API integration | OpenAI Python SDK |
+| Semantic embedding model | `all-MiniLM-L6-v2` |
+| Semantic similarity | Cosine similarity |
+| Semantic retrieval limit | Top 3 candidates per retrieval type |
 
-This design helps separate retrieval effects from verification effects rather than attributing every observed change to a single component.
+The same configured LLM is used for RCA generation, verification, and revision.
 
-## 4. Structured vs. Semantic Retrieval
+## 4. Retrieval Comparison
 
-For the five known incidents shared between the structured and semantic retrieval experiments, semantic retrieval correctly ranked the corresponding root-cause and recovery-action entries first in four cases.
+The structured and semantic retrieval configurations were compared using the five known incident cases. The Unknown Incident was considered separately because it does not have a corresponding known classification.
 
-| Incident | Structured root cause | Semantic root cause | Structured recovery | Semantic recovery |
-|---|---|---|---|---|
-| Missing File | Correct | Correct | Correct | Correct |
-| UI Selector | Correct | Incorrect | Correct | Incorrect |
-| Network Path | Correct | Correct | Correct | Correct |
-| Terminal Session | Correct | Correct | Correct | Correct |
-| Timeout | Correct | Correct | Correct | Correct |
+The observed retrieval comparison was:
 
-The UI-selector case was the principal known-incident retrieval failure. Semantic similarity ranked related UI, application, or configuration knowledge above selector-specific knowledge.
+| Incident | Structured retrieval | Semantic retrieval |
+|---|---|---|
+| Missing File | Expected knowledge ranked first | Expected knowledge ranked first |
+| UI Selector | Expected knowledge ranked first | Selector-specific knowledge was not ranked first |
+| Network Path | Expected knowledge ranked first | Expected knowledge ranked first |
+| Terminal Session | Expected knowledge ranked first | Expected knowledge ranked first |
+| Timeout Session | Expected knowledge ranked first | Expected knowledge ranked first |
 
-The Unknown Incident exposed another limitation: unrestricted nearest-neighbour retrieval returns the top three candidates even when no sufficiently relevant knowledge match has been established.
+For these manually selected cases, semantic retrieval ranked the expected root-cause and recovery knowledge first in four of the five known incidents.
 
-Consequently, semantic retrieval can broaden matching beyond exact taxonomy terms, but it can also introduce ambiguity and false-positive candidates.
+The UI-selector case exposed a weakness: semantically related UI, application, or configuration entries could rank above the more specific selector-related knowledge.
 
-These results describe performance on the current manually selected cases; they should not be interpreted as a general accuracy estimate.
+The Unknown Incident also highlighted the limitations of unrestricted top-k retrieval. The semantic retriever returned candidates even though the incident did not have a known classification. These candidates were not necessarily relevant enough to support a reliable diagnosis.
+
+These observations are specific to the current knowledge base and test cases. They should not be interpreted as general retrieval accuracy measurements.
 
 ## 5. Paraphrase Robustness
 
-An additional paraphrased UI-selector incident was evaluated using semantic retrieval.
+An additional UI-selector incident was tested with changed wording and a different exception type while retaining the same underlying failure context.
 
-The case changed the wording and exception type while describing the same underlying failure.
+Structured classification did not identify a matching incident:
 
-Structured classification did not identify the incident:
+- Incident ID: None
+- Category: None
+- Confidence: 0
 
-- **Incident ID:** None
-- **Category:** None
-- **Confidence:** 0
+Semantic retrieval nevertheless returned UI-, application-, and configuration-related candidates.
 
-Semantic retrieval nevertheless returned UI-, configuration-, and application-related knowledge.
+However, the retrieved entries did not provide sufficiently specific selector-related root causes and recovery actions for a reliable diagnosis.
 
-However, the retrieved results did not contain sufficiently specific selector-related root causes and recovery actions for a reliable diagnosis.
+This suggests that semantic retrieval can identify related knowledge despite differences in wording, but broader matching does not necessarily provide the specificity required for accurate diagnosis.
 
-This indicates partial robustness to changed wording, but not sufficient retrieval specificity for reliable diagnosis.
+The result is treated as a separate robustness observation, not as a successful diagnosis.
 
-The result is therefore treated as evidence of partial semantic matching rather than successful paraphrase-level diagnosis.
+## 6. Verification Results
 
-## 6. Case-Level Failure Analysis
+The saved verification files were examined to distinguish recorded verifier responses from missing outputs.
 
-### 6.1 Missing File
+### 6.1 Structured Verification
 
-Semantic retrieval returned relevant candidates related to incorrect file paths and directory issues. It also returned an unrelated locked-file recovery action.
+| Incident | Verifier response | Recorded outcome | Revised RCA |
+|---|---|---|---|
+| Missing File | Empty | No recorded outcome | Present |
+| UI Selector | Empty | No recorded outcome | Present |
+| Network Path | Present | `NEEDS_REVISION` | Present |
+| Terminal Session | Present | `NEEDS_REVISION` | Present |
+| Timeout Session | Empty | No recorded outcome | Present |
+| Unknown Incident | Present | `NEEDS_REVISION` | Present |
 
-The initial Verified Semantic RCA contained:
+Three of the six structured cases contain non-empty verifier responses. All three recorded outcomes are `NEEDS_REVISION`.
 
-- An unsupported UTC timestamp
-- An invented prevention recommendation
-- An irrelevant recovery action
-- Root-cause statements stronger than the available evidence supported
+The other three cases have blank verifier responses. Although revised RCA reports are present for these cases, the saved results do not establish that the revisions were guided by usable verifier feedback.
 
-The V2 verifier returned `NEEDS_REVISION`.
+### 6.2 Semantic Verification
 
-The revised report:
+| Incident | Verifier response | Recorded outcome | Revised RCA |
+|---|---|---|---|
+| Missing File | Present | `NEEDS_REVISION` | Present |
+| UI Selector | Empty | No recorded outcome | Present |
+| Network Path | Present | `NEEDS_REVISION` | Present |
+| Terminal Session | Present | `NEEDS_REVISION` | Empty |
+| Timeout Session | Empty | No recorded outcome | Present |
+| Unknown Incident | Empty | No recorded outcome | Present |
 
-- Removed the unsupported timestamp.
-- Removed the invented prevention recommendation.
-- Removed the irrelevant recovery action.
-- Presented root causes as candidates rather than confirmed causes.
-- Reduced root-cause confidence.
+Three of the six semantic cases contain non-empty verifier responses. All three recorded outcomes are `NEEDS_REVISION`.
 
-A residual domain-derived inference remained in the revised report.
+The remaining three cases have blank verifier responses. In addition, the Terminal Session case has no saved revised RCA report.
 
-This case illustrates that verification-assisted revision can improve grounding and remove some retrieval-related relevance problems. However, revision does not guarantee that every remaining statement is directly supported by the available evidence.
+### 6.3 Overall Verification Summary
 
-### 6.2 UI Selector
+| Measure | Structured verification | Semantic verification |
+|---|---:|---:|
+| Total cases | 6 | 6 |
+| Non-empty verifier responses | 3 | 3 |
+| Blank verifier responses | 3 | 3 |
+| Recorded `NEEDS_REVISION` outcomes | 3 | 3 |
+| Recorded `PASS` outcomes | 0 | 0 |
+| Revised RCA reports present | 6 | 5 |
 
-Semantic retrieval returned related UI and application candidates, together with some unrelated recovery actions.
+The verification outputs are incomplete in both configurations. Empty verifier responses are treated as missing results rather than successful verification decisions.
 
-The initial Verified Semantic RCA:
+The presence of a revised report does not, by itself, demonstrate that verification successfully identified or corrected the issues in the initial report. This distinction is particularly important for cases where the verifier response is blank.
 
-- Overstated the relevance of a root-cause candidate.
-- Included generalized UiPath or domain-related claims.
-- Included unrelated recovery actions.
-- Added unsupported prevention recommendations.
-- Overstated confidence.
+## 7. Interpretation and Limitations
 
-The V2 verifier returned `NEEDS_REVISION`.
+### 7.1 Retrieval Quality and Report Quality Are Different
 
-The revised report:
+The experiments demonstrate why retrieval relevance needs to be evaluated separately from the quality of the generated RCA report.
 
-- Removed unrelated recovery actions.
-- Reframed root causes as unverified candidates.
-- Removed unsupported prevention recommendations.
-- Reduced root-cause confidence.
-- Preserved uncertainty around the diagnosis.
+Semantic retrieval can return candidates based on similarity even when those candidates are only loosely related to the incident. An LLM may then use the retrieved information to construct a plausible explanation, but plausibility does not establish that the explanation is supported by the incident evidence.
 
-A residual qualified domain inference remained in the revised report.
+The Unknown Incident illustrates this concern: returning candidates is not the same as establishing a reliable match.
 
-This case illustrates that verification can identify grounding problems and that revision can reduce some consequences of irrelevant semantic retrieval. It also demonstrates that a revised report may retain inferences that are not directly established by the evidence.
+### 7.2 Verification Does Not Guarantee Complete Grounding
 
-### 6.3 Network Path
+The verification approach is intended to assess whether generated RCA content is supported by the available evidence. However, an LLM verifier must interpret the incident, understand the retrieved knowledge, and assess the claims in the generated report.
 
-Semantic retrieval returned relevant candidates associated with network shares and network outages, along with relevant network recovery actions. One additional recovery action was weakly related.
+This process is not guaranteed to produce a complete or conclusive assessment in every case. Some saved verifier responses are blank, and the available results do not establish why those outputs were missing.
 
-The initial Verified Semantic RCA contained:
+Even when a verifier returns `NEEDS_REVISION`, the revision stage may retain unsupported inferences or introduce additional domain-derived explanations. A verification decision therefore cannot be treated as proof that the revised report is fully grounded.
 
-- An unsupported UTC timestamp
-- An invented prevention recommendation
-- An unjustified Medium confidence level
-- An overly strong interpretation of the network-path evidence
+### 7.3 Incomplete Experimental Outputs
 
-The V2 verifier returned `NEEDS_REVISION`.
+The verification experiment has important limitations:
 
-The revised report:
+- Three verifier responses are blank in each verification result file.
+- The semantic Terminal Session case has an empty revised RCA.
+- Revised reports exist for cases with blank verifier responses, but their presence does not establish successful verification-assisted revision.
+- There are no recorded `PASS` outcomes in the saved verification files.
+- The small, manually constructed test set limits the conclusions that can be drawn.
+- The experiments do not include an independent expert assessment of every generated and revised report.
 
-- Removed the unsupported timestamp.
-- Removed the prevention recommendation.
-- Reduced confidence.
-- Preserved retrieved causes as unverified candidates.
+These limitations prevent a complete comparison of verification effectiveness across all six cases.
 
-A residual technical inference remained in the revised report.
+## 8. Findings
 
-The case illustrates improved grounding after verification while demonstrating that revision may introduce general technical knowledge beyond what the evidence directly establishes.
+The experiments support several practical observations:
 
-### 6.4 Terminal Session
+1. **Structured retrieval provides predictable matching for the predefined incident taxonomy.** Its usefulness depends on the incident being represented adequately in the classification rules and knowledge base.
 
-Semantic retrieval returned relevant session-expiry and terminal-disconnection candidates. It also retrieved invalid-credential knowledge that was not directly supported by the incident.
+2. **Semantic retrieval broadens matching beyond exact wording.** It can retrieve relevant knowledge for differently worded incidents, but similarity alone does not ensure that the retrieved candidates are sufficiently specific.
 
-The initial Verified Semantic RCA:
+3. **Unknown incidents require explicit handling.** A nearest-neighbour retriever can return candidates even when no suitable match exists. Retrieval thresholds and an abstention mechanism would help address this limitation.
 
-- Treated session expiry as established evidence rather than a hypothesis.
-- Presented invalid credentials as a possible cause without supporting evidence.
-- Included unsupported credential-related recovery.
-- Added generic prevention recommendations.
-- Overstated confidence.
+4. **LLM-based verification has practical limitations.** The saved outputs contain missing verifier responses, and the available results do not demonstrate complete verification across the test cases.
 
-The V2 verifier returned `NEEDS_REVISION`.
+5. **Revision is not equivalent to guaranteed correction.** A revised report may still contain inferences that are not directly established by the available evidence.
 
-The revised report:
+Overall, the experiments suggest that dependable AI-assisted RCA requires more than connecting an LLM to a retrieval pipeline. Retrieval relevance, evidence grounding, uncertainty handling, verification, and the limitations of model-generated assessments all need to be considered during system design.
 
-- Removed the unsupported credential cause.
-- Removed the unsupported credential recovery action.
-- Removed prevention recommendations.
-- Reframed remaining causes as unverified candidates.
-- Reduced root-cause and overall confidence.
+## 9. Future Evaluation
 
-A residual qualified domain inference remained.
+Further work could strengthen the evaluation by:
 
-This case demonstrates that verification-assisted revision can reduce unsupported diagnostic and recovery claims while preserving uncertainty.
+- Re-running incomplete verification cases and recording the complete outputs.
+- Introducing retrieval relevance thresholds and an explicit abstention mechanism.
+- Increasing the number and diversity of incident cases.
+- Comparing generated reports against independent expert assessments.
+- Checking whether revised reports remove unsupported claims without introducing new ones.
+- Repeating experiments to examine consistency across model runs.
+- Evaluating the system on logs from additional automation scenarios.
 
-### 6.5 Timeout
-
-Semantic retrieval ranked the expected slow-application-response candidate first and returned a timeout/retry recovery action as the top recovery result. Weaker network and application-state candidates were also retrieved.
-
-The initial Verified Semantic RCA:
-
-- Treated the observed five-minute duration as evidence of a configured timeout.
-- Inferred the absence of diagnostics not present in the incident payload.
-- Presented slow application response too strongly.
-- Added unsupported prevention recommendations.
-
-The V2 verifier returned `NEEDS_REVISION`.
-
-The revised report:
-
-- Removed the unsupported timeout interpretation.
-- Removed the inferred absence of diagnostics.
-- Reframed the root cause as an unverified candidate.
-- Removed prevention recommendations.
-- Reduced root-cause confidence.
-
-A residual inference about the absence of explicit network or application-state messages remained.
-
-This case provides evidence that the verification loop can correct specific unsupported interpretations of observed incident data, although the revision may still retain residual inferences.
-
-### 6.6 Unknown Incident: Retrieval and Verification Limitation
-
-The Unknown Incident exposed a limitation in the combined semantic-retrieval and verification configuration. Semantic retrieval returned nearest-neighbour root-cause and recovery candidates despite the absence of a known incident classification. The verification stage returned `PASS` for the generated RCA in this case, even though the retrieved candidates were weakly relevant.
-
-This result shows that verification of generated report content and evaluation of retrieval relevance are separate requirements. A report can pass the implemented verification check without establishing that the retrieved knowledge is sufficiently relevant to the incident.
-
-The result should not be interpreted as evidence that the combined system reliably abstains on unknown incidents. Future evaluation should assess retrieval relevance explicitly and investigate a calibrated abstention mechanism.
-
-The structured and semantic configurations should also be distinguished:
-
-- **Structured retrieval:** The Unknown Incident did not produce a structured classification or corresponding structured root-cause and recovery retrieval.
-- **Semantic retrieval:** The retriever still returned nearest-neighbour candidates despite the absence of a known incident classification.
-- **Verification:** The V2 verifier returned `PASS` for the semantic Unknown Incident.
-- **Interpretation:** The verifier's `PASS` is its assessment under the implemented checks. It is not an independent guarantee of report correctness or retrieval relevance.
-
-The Unknown Incident is therefore an important failure case for evaluating retrieval quality, uncertainty handling, and abstention separately.
-
-## 7. Verification Results Across the Two Retrieval Methods
-
-The recorded V2 verification outcomes are summarized below.
-
-| Incident | Verified Structured RCA | Verified Semantic RCA (Combined) |
-|---|---|---|
-| Missing File | `NEEDS_REVISION` | `NEEDS_REVISION` |
-| UI Selector | `NEEDS_REVISION` | `NEEDS_REVISION` |
-| Network Path | `NEEDS_REVISION` | `NEEDS_REVISION` |
-| Terminal Session | `NEEDS_REVISION` | `NEEDS_REVISION` |
-| Timeout | `NEEDS_REVISION` | `NEEDS_REVISION` |
-| Unknown Incident | `NEEDS_REVISION` | `PASS` |
-
-Under the recorded V2 results, all six structured cases required revision, while five of the six semantic cases required revision.
-
-The semantic Unknown Incident was the only case that received `PASS`.
-
-This distinction matters because a verifier outcome is not itself a complete measure of RCA quality:
-
-- `NEEDS_REVISION` indicates that the verifier identified issues under its implemented criteria.
-- `PASS` indicates that the verifier did not identify a qualifying violation under those criteria.
-- Neither outcome independently establishes factual correctness.
-- Neither outcome independently establishes that the retrieved knowledge is relevant.
-- A revised report may still contain domain-derived inferences or other residual problems.
-
-Verifier outcomes must therefore be interpreted alongside the retrieved candidates, the initial report, the revised report, and an independent assessment of the evidence.
-
-The recorded verification outcome should not be changed to imply that the verifier caught the Unknown Incident retrieval problem. In that case, it returned `PASS`.
-
-## 8. Effect of Verification
-
-### 8.1 Structured RCA vs. Verified Structured RCA
-
-Adding V2 verification and revision changed the handling of all six structured cases.
-
-The verifier identified substantive grounding problems in each case. Revisions generally:
-
-- Removed unsupported timestamps.
-- Removed unsupported prevention recommendations.
-- Reduced unjustified confidence.
-- Reframed unconfirmed root causes as candidates.
-- Removed unsupported recovery actions where identified.
-
-However, the revised reports sometimes introduced softer domain-derived explanations or inferences.
-
-The results therefore suggest that verification-assisted revision can improve grounding behaviour, but do not establish that every revised output is fully evidence-grounded.
-
-### 8.2 Semantic RCA vs. Verified Semantic RCA
-
-Verification also affected the semantic configuration.
-
-Across the six cases, the V2 verifier:
-
-- Returned `NEEDS_REVISION` for five cases.
-- Removed or corrected some irrelevant recovery actions through revision.
-- Reduced unsupported confidence in several reports.
-- Preserved uncertainty around weakly supported causes.
-- Removed unsupported prevention recommendations in revised reports.
-
-The Unknown Incident received `PASS`. Its retrieved candidates nevertheless remained weakly relevant, demonstrating that the implemented verification process did not reliably identify the retrieval-quality problem in this case.
-
-Verification can therefore help constrain generated content after semantic retrieval, but it does not replace explicit retrieval-quality evaluation or an abstention mechanism.
-
-### 8.3 Verifier Assessment vs. Revised-Report Evaluation
-
-The verifier's decision and the quality of the revised report are separate evaluation dimensions.
-
-A verifier may identify problems that a revision subsequently corrects, but the revised report can still contain residual unsupported inferences. Conversely, a `PASS` does not prove that every claim is correct or that the retrieval stage supplied sufficiently relevant knowledge.
-
-The case-level observations in this document should therefore be interpreted as qualitative assessments of recorded experiment outputs, not as an independent human-expert validation study.
-
-Future evaluation should explicitly distinguish:
-
-1. **Verifier assessment:** The recorded `PASS` or `NEEDS_REVISION` outcome.
-2. **Revision behaviour:** The changes made after verification findings.
-3. **Final-report grounding:** Whether each substantive final claim is supported by the permitted evidence.
-4. **Retrieval relevance:** Whether retrieved root-cause and recovery candidates are relevant to the incident.
-5. **Uncertainty handling:** Whether the system appropriately communicates insufficient evidence and refrains from confirming an unsupported diagnosis.
-
-## 9. Retrieval vs. Verification
-
-The four configurations allow retrieval and verification to be examined as separate components.
-
-### 9.1 Retrieval Effect Without Verification
-
-The Structured RCA vs. Semantic RCA comparison indicates that semantic retrieval:
-
-- Correctly ranked the corresponding top root cause and recovery action in four of five known incidents.
-- Failed on the UI-selector case.
-- Returned false-positive candidates for the Unknown Incident.
-- Demonstrated partial robustness to changed wording.
-- Did not apply a similarity threshold or abstention mechanism.
-
-### 9.2 Verification Effect Under Structured Retrieval
-
-The Structured RCA vs. Verified Structured RCA comparison indicates that V2 verification can identify grounding errors in single-pass generation.
-
-The verifier identified substantive issues in all six structured cases. Revision generally reduced unsupported claims and improved uncertainty handling, although residual inferences remained.
-
-### 9.3 Verification Effect Under Semantic Retrieval
-
-The Semantic RCA vs. Verified Semantic RCA comparison indicates that verification can remain useful after semantic retrieval.
-
-It identified issues involving:
-
-- Unsupported claims
-- Overstated root causes
-- Unsupported recovery actions
-- Unsupported prevention recommendations
-- Incorrect confidence
-- Some retrieval-related relevance problems
-
-However, the Unknown Incident received `PASS` despite weakly relevant retrieved candidates. Verification therefore did not consistently identify retrieval-quality problems.
-
-### 9.4 Retrieval Effect After Verification
-
-The Verified Structured RCA vs. Verified Semantic RCA comparison shows that verification does not eliminate the differences between retrieval methods.
-
-Semantic retrieval can still introduce:
-
-- Weak or neighbouring root-cause candidates
-- Irrelevant recovery candidates
-- False-positive candidates for unknown incidents
-
-Revision can remove some of these from the generated report, but it does not independently guarantee retrieval relevance.
-
-## 10. Evaluation Summary
-
-| Dimension | Structured RCA | Semantic RCA | Verified Structured RCA | Verified Semantic RCA (Combined) |
-|---|---|---|---|---|
-| Classification | Structured | Structured | Structured | Structured |
-| Root-cause retrieval | Structured | Semantic top-k | Structured | Semantic top-k |
-| Recovery retrieval | Structured | Semantic top-k | Structured | Semantic top-k |
-| Initial single-pass generation | Yes | Yes | Yes | Yes |
-| Verification | None | None | V2 | V2 |
-| Revision | None | None | V2 | V2 |
-| Unknown-incident retrieval behaviour | No structured match | Returns top-k candidates | No structured match | Returns top-k candidates |
-| Verification outcome for Unknown Incident | Not applicable | Not applicable | `NEEDS_REVISION` | `PASS` |
-| Explicit grounding audit | None | None | Yes | Yes |
-| Retrieval abstention mechanism | Not applicable to structured no-match behaviour | No calibrated abstention | Not applicable to structured no-match behaviour | No calibrated abstention |
-
-The experiments suggest that the components address different parts of the RCA problem:
-
-- **Structured retrieval** provides deterministic matching against the current taxonomy and knowledge base.
-- **Semantic retrieval** broadens matching beyond exact taxonomy terms.
-- **Verification** audits generated RCA content against the permitted evidence.
-- **Revision** can reduce unsupported claims and improve uncertainty handling.
-- **Retrieval-quality controls** are still required to determine when semantic candidates are insufficiently relevant.
-
-The Unknown Incident demonstrates why retrieval relevance, verifier assessment, and final-report correctness must be evaluated separately.
-
-## 11. Limitations
-
-The current evaluation has several limitations:
-
-- The evaluation set is small and manually constructed.
-- The knowledge base is relatively small and manually authored.
-- Similarity scores are retrieval scores, not calibrated probabilities.
-- Semantic retrieval uses a fixed top-k value of three.
-- No similarity threshold or calibrated abstention mechanism was applied.
-- The embedding model was not specifically fine-tuned for automation failure logs.
-- The semantic retrieval experiment includes only one additional paraphrased robustness case.
-- The evaluation uses a small number of manually selected incidents.
-- The four-configuration comparison uses the same six core cases, limiting statistical generalization.
-- The same configured LLM, `gpt-oss:20b-cloud`, is used for generation, verification, and revision.
-- LLM outputs may be stochastic, so differences in generated text cannot always be attributed solely to the experimental component.
-- The verifier's judgments are themselves LLM-generated and may contain false positives, false negatives, or inconsistent assessments.
-- Verification does not constitute independent human evaluation.
-- No human expert annotation has yet been used as an independent ground-truth assessment of RCA quality.
-- The revision model can introduce new domain-derived inferences even when the verifier correctly identifies an initial grounding problem.
-- Retrieval relevance and RCA grounding are related but distinct evaluation dimensions.
-- The current verifier does not independently guarantee semantic retrieval relevance.
-- The Unknown Incident demonstrates that semantic nearest-neighbour retrieval can return weak candidates without abstention.
-- The verifier's `PASS` outcome for the semantic Unknown Incident shows that the implemented checks do not reliably detect every retrieval-quality problem.
-
-These limitations mean that the results should be interpreted as initial controlled engineering experiments rather than evidence of general system performance.
-
-## 12. Current Findings
-
-The evaluation across the four configurations supports the following findings:
-
-1. **Structured retrieval provides deterministic behaviour** for the current manually defined incident taxonomy and knowledge base when an incident can be classified successfully.
-
-2. **Semantic retrieval broadened matching but was not consistently reliable.** It correctly ranked the corresponding top root cause and recovery action for four of five known incidents in the shared evaluation. The UI-selector case was the primary known-incident retrieval failure.
-
-3. **Paraphrase robustness was partial.** The additional paraphrased UI-selector case retrieved related UI and application knowledge but did not retrieve sufficiently specific selector-related information for a reliable diagnosis.
-
-4. **Unrestricted semantic retrieval produced false-positive candidates.** The Unknown Incident received nearest-neighbour root-cause and recovery candidates despite lacking a known incident classification.
-
-5. **V2 verification identified substantive grounding problems in all six structured cases.** The verifier returned `NEEDS_REVISION` for each case in the Verified Structured configuration.
-
-6. **V2 verification identified substantive grounding problems in five of six semantic cases.** The semantic Unknown Incident received `PASS`, despite weakly relevant retrieved candidates.
-
-7. **Verification-assisted revision improved several reports.** It removed or corrected some unsupported claims, recovery actions, prevention recommendations, and confidence assessments.
-
-8. **Revision was not perfectly source-grounded.** Some revised reports retained or introduced domain-derived explanations that were not directly established by the available evidence.
-
-9. **Verifier assessment is not equivalent to report correctness.** A `PASS` records the verifier's decision under the implemented criteria; it does not independently establish factual correctness, retrieval relevance, or reliable abstention.
-
-10. **Retrieval relevance and generation grounding require separate evaluation.** The Unknown Incident showed that a report can receive `PASS` even when the retrieved knowledge is weakly relevant to the incident.
-
-11. **Semantic retrieval and verification address different failure modes.** Semantic retrieval broadens matching, while verification audits generated explanations against permitted evidence. Neither mechanism independently guarantees reliable diagnosis.
-
-12. **The four-configuration design supports component-level comparisons.** It provides an initial basis for examining retrieval and verification separately, rather than treating the complete system as a single undifferentiated configuration.
-
-Overall, the experiments indicate that reliable automation RCA requires complementary mechanisms: structured knowledge for deterministic constraints, semantic retrieval for broader matching, explicit verification for grounding checks, and retrieval-quality controls for handling insufficiently relevant candidates.
-
-These findings apply to the current controlled evaluation and should not be generalized beyond the tested cases without further validation.
+These steps would provide a stronger basis for assessing the reliability of AI-assisted incident diagnosis.
