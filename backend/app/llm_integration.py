@@ -1,19 +1,18 @@
 import os
-from ollama import Client
+from openai import OpenAI
 
-MODEL_NAME = "gpt-oss:20b-cloud"
+MODEL_NAME = "openai/gpt-oss-20b"
 
-API_KEY = os.getenv("OLLAMA_API_KEY")
+def get_client():
+    api_key = os.getenv("GROQ_API_KEY")
 
-if not API_KEY:
-    raise RuntimeError("OLLAMA_API_KEY is not set.")
+    if not api_key:
+        raise RuntimeError("GROQ_API_KEY is not set.")
 
-client = Client(
-    host="https://ollama.com",
-    headers={
-        "Authorization": f"Bearer {API_KEY}"
-    }
-)
+    return OpenAI(
+        api_key=api_key,
+        base_url="https://api.groq.com/openai/v1"
+    )
 
 def build_rca_prompt(incident, classification, root_causes, recovery_actions):
     return f"""
@@ -135,7 +134,9 @@ def generate_rca(incident, classification, root_causes, recovery_actions):
         recovery_actions
     )
 
-    response = client.chat(
+    client = get_client()
+
+    response = client.chat.completions.create(
         model=MODEL_NAME,
         messages=[
             {
@@ -145,7 +146,7 @@ def generate_rca(incident, classification, root_causes, recovery_actions):
         ]
     )
 
-    return response.message.content
+    return response.choices[0].message.content
 
 
 if __name__ == "__main__":

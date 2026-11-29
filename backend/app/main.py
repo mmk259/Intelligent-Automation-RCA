@@ -60,27 +60,42 @@ def analyze_incident(request: AnalyzeRequest):
 
 @app.post("/analyze/semantic")
 def analyze_semantic(request: AnalyzeRequest):
-    incident = parse_uipath_log(request.log)
-    classification = classify_incident(incident)
+    try:
+        incident = parse_uipath_log(request.log)
+        classification = classify_incident(incident)
 
-    semantic_root_causes = retrieve_semantic_root_causes(
-        incident,
-        classification,
-        top_k=3
-    )
+        semantic_root_causes = retrieve_semantic_root_causes(
+            incident,
+            classification,
+            top_k=3
+        )
 
-    semantic_recovery_actions = retrieve_semantic_recovery_actions(
-        incident,
-        classification,
-        top_k=3
-    )
+        semantic_recovery_actions = retrieve_semantic_recovery_actions(
+            incident,
+            classification,
+            top_k=3
+        )
 
-    return {
-        "incident": incident,
-        "classification": classification,
-        "root_causes": semantic_root_causes,
-        "recovery_actions": semantic_recovery_actions
-    }
+        generated_rca = generate_rca(
+            incident,
+            classification,
+            semantic_root_causes,
+            semantic_recovery_actions
+        )
+
+        return {
+            "incident": incident,
+            "classification": classification,
+            "root_causes": semantic_root_causes,
+            "recovery_actions": semantic_recovery_actions,
+            "generated_rca": generated_rca
+        }
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=str(e)
+        )
 
 @app.post("/analyze/verified")
 def analyze_verified(request: AnalyzeRequest):
@@ -145,24 +160,3 @@ def analyze_combined(request: AnalyzeRequest):
             status_code=500,
             detail=str(e)
         )
-
-@app.post("/analyze/combined")
-def analyze_combined(request: AnalyzeRequest):
-    try:
-        incident = parse_uipath_log(request.log)
-        classification = classify_incident(incident)
-
-        result = generate_combined_rca(
-            incident=incident,
-            classification=classification,
-            top_k=3
-        )
-
-        return {
-            "incident": incident,
-            "classification": classification,
-            **result
-        }
-
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))

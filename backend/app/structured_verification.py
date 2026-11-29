@@ -1,4 +1,4 @@
-from app.llm_integration import client, MODEL_NAME
+from app.llm_integration import get_client, MODEL_NAME
 
 
 def build_verification_prompt(
@@ -315,6 +315,8 @@ def verify_rca(
         recovery_actions,
         generated_rca,
     )
+
+    client = get_client()
 
     response = client.chat(
         model=MODEL_NAME,
@@ -639,6 +641,8 @@ def revise_rca(
         generated_rca,
         verification_result,
     )
+
+    client = get_client()
 
     response = client.chat(
         model=MODEL_NAME,
