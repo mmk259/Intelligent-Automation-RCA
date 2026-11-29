@@ -1,5 +1,4 @@
-
-# Existing Automation Capabilities
+# Existing Automation Solutions
 
 ## Introduction
 
@@ -11,7 +10,7 @@ The following sections describe selected UiPath capabilities relevant to automat
 
 ## UiPath
 
-UiPath provides several capabilities that help developers and organizations handle automation failures and improve workflow reliability.
+UiPath provides several capabilities that help developers and organizations handle execution failures and improve workflow reliability.
 
 ### Healing Agent
 
@@ -54,11 +53,11 @@ The current implementation investigates a hybrid architecture combining:
 - **Structured retrieval:** Retrieving root causes and recovery actions using incident classification.
 - **Semantic retrieval:** Using embedding-based similarity to retrieve potentially relevant root causes and recovery actions from the knowledge base.
 - **LLM-assisted RCA generation:** Generating structured diagnostic reports using incident information and retrieved knowledge.
-- **Verification-assisted revision:** Evaluating generated reports for unsupported claims and revising them to improve evidence grounding and uncertainty handling.
+- **Verification-assisted revision:** Evaluating generated reports for unsupported claims and attempting revision to improve evidence grounding and uncertainty handling.
 
-The experiments examine structured and semantic retrieval independently, including their ability to identify relevant knowledge for known incidents and their limitations when handling unfamiliar incidents. Further experiments investigate LLM-generated diagnoses and the effect of verification-assisted revision under both retrieval approaches.
+The experiments compare structured and semantic retrieval across six incident test cases. They also examine LLM-generated diagnoses and verification-assisted revision under both retrieval approaches.
 
-The initial results show that semantic retrieval can identify relevant root causes and recovery actions for several known incident types. However, it can also retrieve weakly related candidates, particularly when the incident is unfamiliar or the available knowledge does not contain a sufficiently relevant match. Verification-assisted revision can improve aspects of generated reports, although it does not eliminate all unsupported reasoning or independently guarantee retrieval relevance.
+The results illustrate that semantic similarity can retrieve potentially relevant knowledge, but similarity alone does not guarantee that the retrieved information is sufficiently relevant to a particular incident. Verification-assisted revision also has limitations: verifier responses may be incomplete, and the verification process does not consistently eliminate unsupported reasoning. These observations highlight the difficulty of ensuring that language-model-generated diagnoses remain grounded in the available evidence.
 
 The current implementation is a research-oriented technical prototype targeting UiPath execution logs. It does not aim to replace existing platform monitoring, troubleshooting, or self-healing capabilities. Instead, it investigates how structured knowledge, semantic retrieval, and language-model reasoning can be combined to support more systematic automation incident diagnosis.
 
