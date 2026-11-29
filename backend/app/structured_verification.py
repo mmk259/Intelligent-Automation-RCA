@@ -317,7 +317,7 @@ def verify_rca(
 
     client = get_client()
 
-    response = get_client().chat.completions.create(
+    response = client.chat.completions.create(
         model=MODEL_NAME,
         messages=[
             {
@@ -643,7 +643,7 @@ def revise_rca(
 
     client = get_client()
 
-    response = get_client().chat.completions.create(
+    response = client.chat.completions.create(
         model=MODEL_NAME,
         messages=[
             {

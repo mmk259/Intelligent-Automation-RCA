@@ -136,7 +136,9 @@ def generate_rca(incident, classification, root_causes, recovery_actions):
 
     client = get_client()
 
-    response = get_client().chat.completions.create(
+    client = get_client()
+
+    response = client.chat.completions.create(
         model=MODEL_NAME,
         messages=[
             {
