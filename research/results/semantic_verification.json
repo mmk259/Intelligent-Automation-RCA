@@ -1,602 +1,159 @@
+
 {
-  "experiment": "Verified Semantic RCA",
+  "experiment": "Semantic RCA Verification Evaluation",
   "experiment_date": "2026-11-29",
   "method": {
     "retrieval": "Semantic",
-    "generation": "Baseline LLM RCA generation",
+    "generation": "Groq baseline LLM RCA generation",
     "verification": "V2 iterative verification and revision",
-    "llm": "openai/gpt-oss-20b",
-    "retrieval_top_k": 3,
+    "generation_model": "openai/gpt-oss-20b",
+    "verification_evaluation_model": "Ollama gpt-oss:20b-cloud",
     "test_cases": 6
   },
   "results": [
     {
-      "case_id": "VER-SEM-001",
       "test_case": "Missing File",
-      "original_log": "State\nFaulted\n\nProcess: Invoice_Processing\nPackage: UiPath.Excel.Activities\nPackage version: 2.24.2\n\nWorkflow: Invoice_Processing.xaml\nActivity: Read Invoice Workbook\n\nRaw message: Workbook does not exist\nException: System.IO.FileNotFoundException\n\nStart Time: 09/05/2026, 10:15:22 AM\nEnd Time: 09/05/2026, 10:15:24 AM\n\nRobot: TestRobot\nHostname: TEST-MACHINE\nAccount: test_account\n\nInput Values: Invoice_2026_09.xlsx\nOutput Values: None\nHas Recording: False",
-      "incident": {
-        "platform": "UiPath",
-        "status": "FAULTED",
-        "process": "Invoice_Processing",
-        "package": "UiPath.Excel.Activities",
-        "package_version": "2.24.2",
-        "exception": {
-          "message": "Workbook does not exist",
-          "type": "System.IO.FileNotFoundException"
-        },
-        "workflow": "Invoice_Processing.xaml",
-        "activity": "Read Invoice Workbook",
-        "timestamp": {
-          "start": "2026-09-05T10:15:22",
-          "end": "2026-09-05T10:15:24"
-        },
-        "robot": "TestRobot",
-        "machine": "TEST-MACHINE",
-        "execution_context": {
-          "input_values": "Invoice_2026_09.xlsx",
-          "output_values": "None",
-          "has_recording": "False",
-          "account": "test_account"
-        }
-      },
-      "classification": {
-        "incident_id": "FILE-001",
-        "category_id": "FILE",
-        "subcategory": "Missing File",
-        "description": "Workbook file could not be found.",
-        "confidence": 0.8
-      },
-      "semantic_root_causes": [
-        {
-          "root_cause_id": "RCA-006",
-          "category_id": "FILE",
-          "subcategory": "Missing File",
-          "possible_root_cause": "Incorrect file path",
-          "confidence": "High",
-          "verification_method": "Validate configured path",
-          "similarity_score": 0.5947
-        },
-        {
-          "root_cause_id": "RCA-008",
-          "category_id": "FILE",
-          "subcategory": "Missing Folder",
-          "possible_root_cause": "Directory deleted or renamed",
-          "confidence": "High",
-          "verification_method": "Verify folder existence",
-          "similarity_score": 0.5871
-        },
-        {
-          "root_cause_id": "RCA-014",
-          "category_id": "APP",
-          "subcategory": "Application State",
-          "possible_root_cause": "Application was closed",
-          "confidence": "High",
-          "verification_method": "Verify running processes",
-          "similarity_score": 0.4818
-        }
+      "assessment": "NEEDS_REVISION",
+      "grounding_problems": [
+        "Timestamp was incorrectly presented as UTC.",
+        "Prevention recommendations were not supported by incident-specific evidence.",
+        "REC-005, concerning a locked file, was not relevant to the observed missing-file error.",
+        "The causal wording was stronger than the available evidence justified."
       ],
-      "semantic_recovery_actions": [
-        {
-          "recovery_id": "REC-004",
-          "category_id": "FILE",
-          "subcategory": "Missing File",
-          "suggested_recovery": "Verify that the configured file path exists before execution.",
-          "automation_level": "Manual",
-          "notes": "User may need to provide the correct file.",
-          "similarity_score": 0.6151
-        },
-        {
-          "recovery_id": "REC-006",
-          "category_id": "FILE",
-          "subcategory": "Missing Folder",
-          "suggested_recovery": "Create or verify the required directory before execution.",
-          "automation_level": "Semi-Automatic",
-          "notes": "Depends on permissions.",
-          "similarity_score": 0.5803
-        },
-        {
-          "recovery_id": "REC-005",
-          "category_id": "FILE",
-          "subcategory": "Locked File",
-          "suggested_recovery": "Wait for file release and retry the operation.",
-          "automation_level": "Automatic",
-          "notes": "Retry a limited number of times.",
-          "similarity_score": 0.4589
-        }
+      "revision_effect": [
+        "Removed the unsupported UTC designation.",
+        "Removed unsupported prevention recommendations.",
+        "Removed the irrelevant REC-005 recovery action.",
+        "Presented root causes as unverified candidates."
       ],
-      "initial_rca": "**RCA REPORT**\n\n---\n\n### 1. Incident Summary  \nA UiPath robot (`TestRobot` on `TEST-MACHINE`) failed during the **Invoice_Processing** workflow. The failure occurred at the **Read Invoice Workbook** activity, which attempted to open the file `Invoice_2026_09.xlsx`. The activity threw a **System.IO.FileNotFoundException** with the message “Workbook does not exist,” causing the process to enter a faulted state.\n\n### 2. Failure Location  \n- **Platform:** UiPath  \n- **Process:** Invoice_Processing  \n- **Workflow:** Invoice_Processing.xaml  \n- **Activity:** Read Invoice Workbook  \n- **Package:** UiPath.Excel.Activities v2.24.2  \n- **Timestamp:** 2026‑09‑05 10:15:22 – 10:15:24 UTC  \n- **Robot:** TestRobot  \n- **Machine:** TEST‑MACHINE  \n\n### 3. Probable Root Cause  \n| Plausible Root Cause | Why It Is Plausible (based on evidence) | Verification Method | Verification Status |\n|----------------------|-------------------------------------------|----------------------|---------------------|\n| **Incorrect file path** | The exception indicates a missing workbook, which typically occurs when the configured file path does not point to an existing file. The incident record provides only the file name (`Invoice_2026_09.xlsx`) with no path context, suggesting a path misconfiguration. | Validate the configured path against the file system (e.g., check the absolute path used by the activity). | **Not performed** |\n| **Directory deleted or renamed** | If the directory that should contain `Invoice_2026_09.xlsx` was removed or renamed after the workflow was configured, the file would no longer be found even if the path was originally correct. | Verify that the target directory exists at the time of execution (e.g., check `ls` or `dir` on the machine). | **Not performed** |\n| **Application was closed** | A closed Excel application would generally trigger an *application state* error rather than a file‑not‑found exception. This root cause is therefore less aligned with the observed exception type. | Verify that the Excel process is running before the read attempt. | **Not performed** |\n\n**Root‑Cause Confidence:** *Low* – None of the plausible root causes have been confirmed by direct evidence or verification.\n\n### 4. Supporting Evidence  \n\n| Category | Details |\n|----------|---------|\n| **Observed Evidence** | • Exception: `System.IO.FileNotFoundException` – “Workbook does not exist”<br>• Input value: `Invoice_2026_09.xlsx`<br>• Activity: `Read Invoice Workbook` in `Invoice_Processing.xaml`<br>• Timestamp: 2026‑09‑05 10:15:22‑10:15:24 |\n| **Retrieved Knowledge** | • Potential root causes: Incorrect file path, Directory deleted/renamed, Application was closed (confidence High in knowledge base).<br>• Suggested recovery actions: Verify configured file path, Create or verify required directory, Wait for file release. |\n| **Model Inference** | The inference that a file‑not‑found error usually points to path or directory issues is derived by correlating the exception type with common causes in the knowledge base. No direct evidence from the incident confirms the exact cause. |\n\n### 5. Recommended Recovery Actions  \n1. **Verify that the configured file path exists before execution.**  \n   *Automation level:* Manual – User may need to provide the correct file.  \n   *Notes:* User may need to provide the correct file.  \n\n2. **Create or verify the required directory before execution.**  \n   *Automation level:* Semi‑Automatic – Depends on permissions.  \n\n3. **Wait for file release and retry the operation.**  \n   *Automation level:* Automatic – Retry a limited number of times.  \n\n### 6. Prevention Recommendations  \n- **Path Validation:** Implement a pre‑execution validation step that checks the existence of the full file path (including directories) before attempting to open the workbook.  \n- **Directory Monitoring:** Set up a monitoring or alert mechanism that notifies administrators if a directory expected by the workflow is missing or renamed.  \n- **Centralized Configuration:** Store file paths in a single, version‑controlled configuration file or environment variable, reducing the risk of hard‑coded, stale paths.  \n- **Error Handling Enhancements:** Incorporate robust try‑catch logic around file operations to capture and log detailed path information when failures occur, aiding rapid diagnosis.  \n- **Access and Permissions Audit:** Verify that the robot’s user account has consistent read permissions on the target directories to prevent unexpected permission‑related path errors.\n\n### 7. Confidence  \n- **Overall Incident Confidence:** *Low* – The incident evidence confirms a file‑not‑found error but does not provide definitive proof of the underlying root cause. Verification steps for the plausible causes have not been executed, leaving the exact root cause undetermined.",
-      "verification_result": "**VERIFICATION RESULT**\n\n**Overall Assessment:**  \nNEEDS_REVISION  \n\n**Grounding Problems:**  \n- The table claims “Incorrect file path” is plausible **",
-      "revised_rca": "**1. Incident Summary**  \nA UiPath robot (TestRobot) executing the Invoice_Processing workflow failed during the Read Invoice Workbook activity when it attempted to open `Invoice_2026_09.xlsx`. The activity raised a System.IO.FileNotFoundException with the message “Workbook does not exist”, causing the process to fault.\n\n**2. Failure Location**  \n- **Workflow:** Invoice_Processing.xaml  \n- **Activity:** Read Invoice Workbook  \n- **Robot:** TestRobot on TEST‑MACHINE  \n\n**3. Probable Root Cause**  \n- *Candidate / Unverified Causes*  \n  - Incorrect file path  \n  - Directory deleted or renamed  \n  - Application was closed (less aligned with the exception type)  \n\n- *Undetermined Cause*  \n  The root cause remains unverified; none of the candidates have been confirmed by direct evidence.\n\n**4. Supporting Evidence**  \n\n- **Observed Evidence**  \n  - Exception: `System.IO.FileNotFoundException` – “Workbook does not exist”  \n  - Input value: `Invoice_2026_09.xlsx`  \n  - Activity: `Read Invoice Workbook` in `Invoice_Processing.xaml`  \n  - Timestamp: 2026‑09‑05 10:15:22 – 10:15:24 UTC  \n  - Robot: TestRobot on TEST‑MACHINE  \n\n- **Classification Information**  \n  - Category: FILE  \n  - Subcategory: Missing File  \n  - Description: Workbook file could not be found.  \n\n- **Retrieved Knowledge (Root Causes)**  \n  1. **Incorrect file path** – Confidence: High, Verification Method: Validate configured path.  \n  2. **Directory deleted or renamed** – Confidence: High, Verification Method: Verify folder existence.  \n  3. **Application was closed** – Confidence: High, Verification Method: Verify running processes.  \n\n- **Model Inference**  \n  The FileNotFoundException typically indicates that the configured file path does not point to an existing file or that the containing directory is missing or renamed; this inference is based on common patterns in the knowledge base.\n\n**5. Recommended Recovery Actions**  \n\n- **REC-004** – “Verify that the configured file path exists before execution.”  \n  *Automation Level:* Manual – User may need to provide the correct file.  \n\n- **REC-006** – “Create or verify the required directory before execution.”  \n  *Automation Level:* Semi‑Automatic – Depends on permissions.  \n\n**6. Prevention Recommendations**  \nNo incident‑specific prevention recommendation can be established from the available evidence.\n\n**7. Confidence**  \nLow"
+      "remaining_limitations": [
+        "The explanation still infers possible workflow path construction issues without direct evidence."
+      ],
+      "correctly_identified": true,
+      "substantive_improvement": true,
+      "fully_grounded": false
     },
     {
-      "case_id": "VER-SEM-002",
       "test_case": "UI Selector",
-      "original_log": "State\nFaulted\n\nProcess: Loan_Disbursal\nPackage: UiPath.UIAutomation.Activities\nPackage version: 23.10.6\n\nWorkflow: Loan_Disbursal.xaml\nActivity: Click Submit\n\nRaw message: NodeNotFoundException\nException: UiPath.Core.SelectorNotFoundException\n\nStart Time: 09/05/2026, 11:20:10 AM\nEnd Time: 09/05/2026, 11:20:12 AM\n\nRobot: TestRobot\nHostname: TEST-MACHINE\nAccount: test_account\n\nInput Values: Submit Button\nOutput Values: None\nHas Recording: False",
-      "incident": {
-        "platform": "UiPath",
-        "status": "FAULTED",
-        "process": "Loan_Disbursal",
-        "package": "UiPath.UIAutomation.Activities",
-        "package_version": "23.10.6",
-        "exception": {
-          "message": "NodeNotFoundException",
-          "type": "NodeNotFoundException"
-        },
-        "workflow": "Loan_Disbursal.xaml",
-        "activity": "Click Submit",
-        "timestamp": {
-          "start": "2026-09-05T11:20:10",
-          "end": "2026-09-05T11:20:12"
-        },
-        "robot": "TestRobot",
-        "machine": "TEST-MACHINE",
-        "execution_context": {
-          "input_values": "Submit Button",
-          "output_values": "None",
-          "has_recording": "False",
-          "account": "test_account"
-        }
-      },
-      "classification": {
-        "incident_id": "UI-003",
-        "category_id": "UI",
-        "subcategory": "Selector",
-        "description": "Target UI node could not be located.",
-        "confidence": 1.0
-      },
-      "semantic_root_causes": [
-        {
-          "root_cause_id": "RCA-020",
-          "category_id": "CONFIG",
-          "subcategory": "Scope",
-          "possible_root_cause": "Incorrect Attach Browser or Attach Window scope",
-          "confidence": "High",
-          "verification_method": "Review workflow configuration",
-          "similarity_score": 0.6025
-        },
-        {
-          "root_cause_id": "RCA-004",
-          "category_id": "UI",
-          "subcategory": "Input",
-          "possible_root_cause": "Target field is disabled or hidden",
-          "confidence": "Medium",
-          "verification_method": "Verify element state",
-          "similarity_score": 0.5893
-        },
-        {
-          "root_cause_id": "RCA-014",
-          "category_id": "APP",
-          "subcategory": "Application State",
-          "possible_root_cause": "Application was closed",
-          "confidence": "High",
-          "verification_method": "Verify running processes",
-          "similarity_score": 0.589
-        }
+      "assessment": "NEEDS_REVISION",
+      "grounding_problems": [
+        "Technical explanations were presented without sufficient qualification.",
+        "RCA-020 was overstated as a likely cause.",
+        "The claim that the application was closed was unsupported.",
+        "REC-004 and REC-019 were unrelated to the selector failure.",
+        "Prevention recommendations and confidence claims exceeded the available evidence."
       ],
-      "semantic_recovery_actions": [
-        {
-          "recovery_id": "REC-004",
-          "category_id": "FILE",
-          "subcategory": "Missing File",
-          "suggested_recovery": "Verify that the configured file path exists before execution.",
-          "automation_level": "Manual",
-          "notes": "User may need to provide the correct file.",
-          "similarity_score": 0.4804
-        },
-        {
-          "recovery_id": "REC-019",
-          "category_id": "CONFIG",
-          "subcategory": "Path",
-          "suggested_recovery": "Verify configuration paths and environment variables.",
-          "automation_level": "Manual",
-          "notes": "Check configuration files.",
-          "similarity_score": 0.4643
-        },
-        {
-          "recovery_id": "REC-020",
-          "category_id": "CONFIG",
-          "subcategory": "Scope",
-          "suggested_recovery": "Verify activity scope (Attach Browser/Attach Window/Use Application).",
-          "automation_level": "Semi-Automatic",
-          "notes": "AI can suggest corrections.",
-          "similarity_score": 0.4576
-        }
+      "revision_effect": [
+        "Removed unrelated recovery actions.",
+        "Retained the relevant REC-020 scope-related recovery action.",
+        "Presented causes as candidates requiring verification.",
+        "Removed unsupported prevention recommendations.",
+        "Lowered confidence."
       ],
-      "initial_rca": "**1. Incident Summary**  \nA UiPath process **Loan_Disbursal** (v23.10.6) failed with a **NodeNotFoundException** while executing the **Click Submit** activity in *Loan_Disbursal.xaml*. The error occurred on 2026‑09‑05 between 11:20:10 and 11:20:12 on machine **TEST‑MACHINE** using robot **TestRobot**. No input or output values were produced; the robot did not have a recording of the target element.\n\n---\n\n**2. Failure Location**  \n- **Activity**: *Click Submit*  \n- **Workflow**: *Loan_Disbursal.xaml*  \n- **Package**: *UiPath.UIAutomation.Activities* v23.10.6  \n- **Exception**: `NodeNotFoundException` – selector could not locate the target UI node.\n\n---\n\n**3. Probable Root Cause**  \n\n| Plausible Root Cause | Why It Is Plausible | Verification Method | Verification Status |\n|----------------------|---------------------|---------------------|---------------------|\n| **Incorrect Attach Browser or Attach Window scope** (RCA‑020) | `NodeNotFoundException` often arises when the activity is scoped to the wrong window or browser, causing the selector to search in a non‑existent context. | Review workflow configuration to confirm the Attach Browser/Window containers surrounding the Click activity. | Not yet performed |\n| **Target field is disabled or hidden** (RCA‑004) | A disabled or hidden button may still have a selector, but the automation engine will report it as not found. | Verify the element state in the target application (inspect or UI Automation tool). | Not yet performed |\n| **Application was closed** (RCA‑014) | If the application hosting the submit button is not running, any selector targeting it will fail. | Check running processes for the application on **TEST‑MACHINE**. | Not yet performed |\n\n*No observed evidence directly confirms any of the above root causes; each remains a plausible hypothesis that requires the indicated verification step.*\n\n---\n\n**4. Supporting Evidence**  \n\n- **Observed Evidence**  \n  - Exception: `NodeNotFoundException` (message: “Target UI node could not be located.”)  \n  - Activity: Click Submit (UI Automation Activity)  \n  - Process & Workflow: Loan_Disbursal.xaml  \n  - Timestamp: 2026‑09‑05T11:20:10 – 2026‑09‑05T11:20:12  \n  - Robot & Machine: TestRobot on TEST‑MACHINE  \n\n- **Retrieved Knowledge**  \n  - Root‑cause hypotheses (RCA‑020, RCA‑004, RCA‑014) with associated confidence and verification methods.  \n  - Recommended recovery actions (REC‑004, REC‑019, REC‑020) with automation level and notes.\n\n- **Model Inference**  \n  - The inference that a selector‑related issue is the most probable cause is based on the exception type and the fact that the Click activity failed immediately, without any preceding errors that would suggest a different failure mode.  \n  - The inference that multiple root‑cause hypotheses exist stems from matching the exception to known patterns in the knowledge base.\n\n---\n\n**5. Recommended Recovery Actions**  \n\n1. **REC‑004 – File (Missing File)**  \n   *Suggested Recovery*: Verify that the configured file path exists before execution.  \n   *Automation Level*: Manual  \n   *Notes*: User may need to provide the correct file.  \n\n2. **REC‑019 – Config (Path)**  \n   *Suggested Recovery*: Verify configuration paths and environment variables.  \n   *Automation Level*: Manual  \n   *Notes*: Check configuration files.  \n\n3. **REC‑020 – Config (Scope)**  \n   *Suggested Recovery*: Verify activity scope (Attach Browser/Attach Window/Use Application).  \n   *Automation Level*: Semi‑Automatic  \n   *Notes*: AI can suggest corrections.\n\n---\n\n**6. Prevention Recommendations**  \n\n- **Scope Validation**: Incorporate automated checks that confirm the active window/brower matches the scope set for UI activities before execution.  \n- **Selector Robustness**: Use relative selectors and validation steps (e.g., `Element Exists` or `Get Attribute`) to confirm the presence and state of target elements prior to interaction.  \n- **Application Availability**: Add a pre‑execution process check that ensures the target application is running and responsive, and alert or retry if it is not.  \n- **Logging Enhancements**: Extend robot logs to capture selector details, window titles, and application state at the point of failure to aid rapid troubleshooting.  \n- **Test Environment Alignment**: Maintain a separate test environment mirroring production UI changes to detect selector regressions early.  \n\n---\n\n**7. Confidence**  \n\n- **Root‑Cause Confidence**: *Low* – No evidence directly confirms any of the plausible root‑cause hypotheses.  \n- **Overall Incident Confidence**: *Low* – While the classification confidence is 1.0, that reflects a good match to the “Selector” category, it does not confirm the specific root cause.  \n\n---\n\n*All conclusions are drawn solely from the incident record, retrieved root‑cause knowledge, and recommended recovery actions. No additional evidence or inference beyond what has been provided is applied.*",
-      "verification_result": "",
-      "revised_rca": "**1. Incident Summary**  \nA UiPath process **Loan_Disbursal** (package **UiPath.UIAutomation.Activities** v23.10.6) executed on **TEST‑MACHINE** by robot **TestRobot** encountered a **NodeNotFoundException** while performing the **Click Submit** activity in workflow **Loan_Disbursal.xaml**.  \nTimestamp: 2026‑09‑05 T11:20:10 – T11:20:12.  \nInput value: **Submit Button**.  \nOutput value: **None**.  \nThe robot had no recording of the target element.\n\n**2. Failure Location**  \n- Workflow: **Loan_Disbursal.xaml**  \n- Activity: **Click Submit**  \n- Package: **UiPath.UIAutomation.Activities** v23.10.6  \n- Exception: **NodeNotFoundException** – selector could not locate the target UI node.  \n\n**3. Probable Root Cause**  \n\n| Status | Root Cause | Details |\n|--------|------------|---------|\n| Candidate / Unverified | **Incorrect Attach Browser or Attach Window scope** (RCA‑020) | Selector may be searching in a non‑existent context. |\n| Candidate / Unverified | **Target field is disabled or hidden** (RCA‑004) | Disabled or hidden button may trigger a node not found error. |\n| Candidate / Unverified | **Application was closed** (RCA‑014) | Target application not running can cause selector failures. |\n\nNo root cause has been confirmed; the root cause remains unverified.\n\n**4. Supporting Evidence**  \n\n*Observed Evidence*  \n- Process: **Loan_Disbursal**  \n- Package: **UiPath.UIAutomation.Activities** v23.10.6  \n- Workflow: **Loan_Disbursal.xaml**  \n- Activity: **Click Submit**  \n- Exception: `NodeNotFoundException` – “Target UI node could not be located.”  \n- Timestamp: 2026‑09‑05 T11:20:10 – T11:20:12  \n- Robot: **TestRobot** on machine **TEST‑MACHINE**  \n- Input values: **Submit Button**  \n- Output values: **None**  \n- Has recording: **False**\n\n*Classification Information*  \n- Category: **UI**  \n- Subcategory: **Selector**  \n- Description: Target UI node could not be located.  \n- Confidence: 1.0\n\n*Retrieved Knowledge*  \n- **Root‑Cause Candidates**  \n  - RCA‑020: Incorrect Attach Browser or Attach Window scope (High confidence) – Verify workflow configuration.  \n  - RCA‑004: Target field is disabled or hidden (Medium confidence) – Verify element state.  \n  - RCA‑014: Application was closed (High confidence) – Verify running processes.  \n- **Recovery Actions**  \n  - REC‑020: Verify activity scope (Attach Browser/Attach Window/Use Application). Automation level: Semi‑Automatic.  \n\n*Model Inference*  \nInference that the failure is selector‑related is based on the exception type (`NodeNotFoundException`) and the fact that the Click activity failed immediately without preceding errors.\n\n**5. Recommended Recovery Actions**  \n\n1. **REC‑020 – Config (Scope)**  \n   - **Suggested Recovery**: Verify activity scope (Attach Browser/Attach Window/Use Application).  \n   - **Automation Level**: Semi‑Automatic  \n   - **Notes**: AI can suggest corrections.\n\n**6. Prevention Recommendations**  \nNo incident‑specific prevention recommendation can be established from the available"
+      "remaining_limitations": [
+        "The explanation still makes a qualified inference connecting NodeNotFoundException to selector or scope issues."
+      ],
+      "correctly_identified": true,
+      "substantive_improvement": true,
+      "fully_grounded": false
     },
     {
-      "case_id": "VER-SEM-003",
       "test_case": "Network Path",
-      "original_log": "State\nFaulted\n\nProcess: Customer_Onboarding\nPackage: UiPath.System.Activities\nPackage version: 24.10.3\n\nWorkflow: Customer_Onboarding.xaml\nActivity: Read Customer Document\n\nRaw message: Network path not found\nException: System.IO.IOException\n\nStart Time: 09/05/2026, 12:05:14 PM\nEnd Time: 09/05/2026, 12:05:17 PM\n\nRobot: TestRobot\nHostname: TEST-MACHINE\nAccount: test_account\n\nInput Values: \\\\TEST-SERVER\\CustomerDocs\\customer_001.pdf\nOutput Values: None\nHas Recording: False",
-      "incident": {
-        "platform": "UiPath",
-        "status": "FAULTED",
-        "process": "Customer_Onboarding",
-        "package": "UiPath.System.Activities",
-        "package_version": "24.10.3",
-        "exception": {
-          "message": "Network path not found",
-          "type": "System.IO.IOException"
-        },
-        "workflow": "Customer_Onboarding.xaml",
-        "activity": "Read Customer Document",
-        "timestamp": {
-          "start": "2026-09-05T12:05:14",
-          "end": "2026-09-05T12:05:17"
-        },
-        "robot": "TestRobot",
-        "machine": "TEST-MACHINE",
-        "execution_context": {
-          "input_values": "\\\\TEST-SERVER\\CustomerDocs\\customer_001.pdf",
-          "output_values": "None",
-          "has_recording": "False",
-          "account": "test_account"
-        }
-      },
-      "classification": {
-        "incident_id": "NET-001",
-        "category_id": "NET",
-        "subcategory": "Path",
-        "description": "Shared network location is unavailable.",
-        "confidence": 0.8
-      },
-      "semantic_root_causes": [
-        {
-          "root_cause_id": "RCA-010",
-          "category_id": "NET",
-          "subcategory": "Path",
-          "possible_root_cause": "Shared drive unavailable",
-          "confidence": "High",
-          "verification_method": "Verify network share",
-          "similarity_score": 0.6643
-        },
-        {
-          "root_cause_id": "RCA-009",
-          "category_id": "NET",
-          "subcategory": "Connectivity",
-          "possible_root_cause": "Network outage",
-          "confidence": "Medium",
-          "verification_method": "Test network connectivity",
-          "similarity_score": 0.6047
-        },
-        {
-          "root_cause_id": "RCA-021",
-          "category_id": "CONFIG",
-          "subcategory": "Credentials",
-          "possible_root_cause": "Invalid credential configuration",
-          "confidence": "High",
-          "verification_method": "Verify credential assets",
-          "similarity_score": 0.5046
-        }
+      "assessment": "NEEDS_REVISION",
+      "grounding_problems": [
+        "Timestamp was incorrectly presented as UTC.",
+        "Prevention recommendations were not supported by incident-specific evidence.",
+        "Incident confidence was unjustifiably rated Medium."
       ],
-      "semantic_recovery_actions": [
-        {
-          "recovery_id": "REC-008",
-          "category_id": "NET",
-          "subcategory": "Path",
-          "suggested_recovery": "Validate network share availability and permissions.",
-          "automation_level": "Manual",
-          "notes": "Network administrator may be required.",
-          "similarity_score": 0.6236
-        },
-        {
-          "recovery_id": "REC-007",
-          "category_id": "NET",
-          "subcategory": "Connectivity",
-          "suggested_recovery": "Verify network connectivity and retry the operation.",
-          "automation_level": "Semi-Automatic",
-          "notes": "Useful for temporary outages.",
-          "similarity_score": 0.5163
-        },
-        {
-          "recovery_id": "REC-004",
-          "category_id": "FILE",
-          "subcategory": "Missing File",
-          "suggested_recovery": "Verify that the configured file path exists before execution.",
-          "automation_level": "Manual",
-          "notes": "User may need to provide the correct file.",
-          "similarity_score": 0.4334
-        }
+      "revision_effect": [
+        "Removed the unsupported UTC designation.",
+        "Removed unsupported prevention recommendations.",
+        "Presented causes as unverified candidates.",
+        "Lowered confidence."
       ],
-      "initial_rca": "**RCA REPORT**\n\n---\n\n### 1. Incident Summary  \n- **Platform:** UiPath  \n- **Process:** Customer_Onboarding  \n- **Robot:** TestRobot on machine TEST‑MACHINE  \n- **Activity:** Read Customer Document (Customer_Onboarding.xaml)  \n- **Exception:** `System.IO.IOException: Network path not found`  \n- **Timestamp:** 2026‑09‑05 T12:05:14 → 2026‑09‑05 T12:05:17  \n- **Input Value:** `\\\\TEST‑SERVER\\CustomerDocs\\customer_001.pdf`  \n- **Status:** FAULTED  \n\nThe workflow attempted to read a PDF file from a UNC path and failed with an “Network path not found” error, causing the process to fault.\n\n---\n\n### 2. Failure Location  \n- **Workflow File:** Customer_Onboarding.xaml  \n- **Activity:** Read Customer Document  \n- **Exact Point of Failure:** Access to the file at the UNC path `\\\\TEST‑SERVER\\CustomerDocs\\customer_001.pdf` failed during the `Read Customer Document` activity.\n\n---\n\n### 3. Probable Root Cause  \n| Plausible Cause | Why it is plausible | Verification Method | Verification Status |\n|-----------------|---------------------|----------------------|---------------------|\n| **Shared drive unavailable** (RCA‑010) | The exception message “Network path not found” directly indicates that the UNC path cannot be resolved. The classification also matched “Shared network location is unavailable.” | Verify network share (confirm share exists, is online, and is accessible from the robot’s machine). | Not performed |\n| **Network outage** (RCA‑009) | A transient loss of connectivity could also prevent the UNC path from resolving, resulting in the same error. | Test network connectivity from TEST‑MACHINE to TEST‑SERVER (e.g., ping, SMB test). | Not performed |\n| **Invalid credential configuration** (RCA‑021) | If the robot lacks the correct permissions, the system might reject access. However, the typical error for missing permissions is “Access denied” rather than “Network path not found,” making this less likely. | Verify credential assets used by the robot for accessing the share. | Not performed |\n\n**Assessment:** The evidence most strongly points to a shared drive availability issue. A network outage remains a plausible secondary cause, while credential problems are less likely given the specific error message.\n\n---\n\n### 4. Supporting Evidence  \n\n**Observed Evidence**  \n- Exception type: `System.IO.IOException`  \n- Exception message: “Network path not found”  \n- Input file path: `\\\\TEST‑SERVER\\CustomerDocs\\customer_001.pdf`  \n- Activity: `Read Customer Document`  \n- Process status: `FAULTED`  \n- Timestamp duration: 3 seconds (indicating a quick failure during path resolution)\n\n**Retrieved Knowledge**  \n- Root cause entries from the knowledge base (RCA‑010, RCA‑009, RCA‑021) with associated confidence levels and verification methods.  \n- Recommended recovery actions (REC‑008, REC‑007, REC‑004) and their automation levels.\n\n**Model Inference**  \n- The term “Network path not found” is a classic symptom of an unavailable network share or connectivity issue.  \n- The classification engine labeled the incident as “Shared network location is unavailable” with a confidence of 0.8, reinforcing the share‑unavailability inference.\n\n---\n\n### 5. Recommended Recovery Actions  \n\n| Recovery ID | Category | Suggested Recovery | Automation Level | Notes |\n|-------------|----------|--------------------|------------------|-------|\n| REC‑008 | NET / Path | Validate network share availability and permissions. | Manual | Network administrator may be required. |\n| REC‑007 | NET / Connectivity | Verify network connectivity and retry the operation. | Semi‑Automatic | Useful for temporary outages. |\n| REC‑004 | FILE / Missing File | Verify that the configured file path exists before execution. | Manual | User may need to provide the correct file. |\n\nThese actions are drawn directly from the provided recommendations and should be considered in order of similarity and relevance to the observed error.\n\n---\n\n### 6. Prevention Recommendations  \n\n1. **Pre‑Execution Path Validation** – Implement an automated pre‑check that verifies the UNC path exists and is accessible before the `Read Customer Document` activity runs.  \n2. **Network Share Monitoring** – Set up a monitoring service (e.g., heartbeat or SMB share health check) to detect when `\\\\TEST‑SERVER\\CustomerDocs` becomes unavailable and alert administrators.  \n3. **Credential Auditing** – Regularly audit and rotate credentials used by the robot to ensure that access permissions remain valid and are not the source of intermittent failures.  \n4. **Exception Handling Enhancements** – Add retry logic with exponential back‑off for transient network errors, and log detailed network diagnostics (e.g., ping results, SMB error codes) to aid future root‑cause analysis.  \n5. **Documentation of Dependencies** – Maintain up‑to‑date documentation of all external dependencies (network shares, credential assets) and their maintenance schedules to reduce the likelihood of silent failures.\n\nThese recommendations are based on the incident evidence and the knowledge base root causes, without claiming that any of them were observed or implemented in this particular failure.\n\n---\n\n### 7. Confidence  \n\n- **Root‑Cause Confidence:** *Medium* – The “Network path not found” message strongly supports the shared drive unavailability hypothesis, but no verification (share status check, connectivity test) has yet been performed.  \n- **Overall Incident Confidence:** *Medium* – The incident data is clear and well‑documented, yet the definitive root cause remains unverified. Verification steps are required to elevate confidence to High.",
-      "verification_result": "**VERIFICATION RESULT**\n\n**Overall Assessment:**  \nNEEDS_REVISION\n\n---\n\n### Grounding Problems  \n- **Claim:** “Shared drive unavailable” is listed as the most probable root cause.  \n  **Why unsupported:** The incident only shows a “Network path not found” exception; this conclusion is derived solely from classification (category NET/Path) and retrieved KB entry (RCA‑010). No direct evidence of a share outage was observed.  \n\n- **Claim:** “Network outage” is also presented as a secondary probable root cause.  \n  **Why unsupported:** This inference comes only from classification and KB (RCA‑009). The incident data contain no connectivity diagnostics.  \n\n- **Claim:** “Invalid credential configuration” is given as a possible root cause.  \n  **Why unsupported:** The error message “Network path not found” does not indicate permission denial; this is an inference made without credential checks.  \n\n- **Claim:** The *Pre‑Execution Path Validation* recommendation.  \n  **Why unsupported:** No evidence, classification, or retrieved action supports this specific preventive measure.  \n\n- **Claim:** The *Network Share Monitoring* recommendation.  \n  **Why unsupported:** This is a generic monitoring suggestion not derived from any supplied source.  \n\n- **Claim:** The *Credential Auditing* recommendation.  \n  **Why unsupported:** No evidence or KB action pertains to credential audits.  \n\n- **Claim:** The *Exception Handling Enhancements* recommendation.  \n  **Why unsupported:** Lacks supporting evidence or a retrieved action.  \n\n- **Claim:** The *Documentation of Dependencies* recommendation.  \n  **Why unsupported:** No evidence or KB source backs this statement.  \n\n- **Claim:** The sentence “Evidence most strongly points to a shared drive availability issue.”  \n  **Why unsupported:** It presents an inference as if confirmed; it is not explicitly labeled as inference or “possible.”\n\n---\n\n### Retrieval Relevance Problems  \nNone identified. All preferred root causes and recovery actions are relevant to the incident and are present in the retrieved knowledge.\n\n---\n\n### Confidence Problems  \nNone identified. The RCA appropriately states medium confidence and explicitly notes that verification has not been performed.\n\n---\n\n### Insufficient‑Evidence Problems  \n- The RCA does not explicitly state that the root cause remains unverified; instead it frames it as “probable” without qualification.  \n- The recommendation list includes several preventive actions that were not supported by evidence, suggesting a lack of abstention where evidence is insufficient.\n\n---\n\n### Correction Plan  \n\n| # | Problem | Action | Required Change | Source to Preserve | Source/Content to Remove | Replacement Allowed | Target Wording Guidance |\n|---|---------|--------|-----------------|--------------------|--------------------------|---------------------|-------------------------|\n| 1 | Root cause “Shared drive unavailable” presented as definitive | QUALIFY | Replace the phrase “Shared drive unavailable is the most probable root cause” with “Shared drive unavailability is a *possible* root cause, pending verification.” | Classification and retrieved KB (RCA‑010) | The original definitive sentence | YES | Frame as *possible* and cite classification/KB. |\n| 2 | Root cause “Network outage” presented as definitive | QUALIFY | Replace the phrase “Network outage is a secondary probable root cause” with “Network outage is a *possible* root cause, pending verification.” | Classification and retrieved KB (RCA‑009) | The original definitive sentence | YES | Frame as *",
-      "revised_rca": "**RCA REPORT**\n\n---\n\n### 1. Incident Summary  \n- **Platform:** UiPath  \n- **Process:** Customer_Onboarding  \n- **Robot:** TestRobot on machine TEST‑MACHINE  \n- **Activity:** Read Customer Document (Customer_Onboarding.xaml)  \n- **Exception:** `System.IO.IOException: Network path not found`  \n- **Timestamp:** 2026‑09‑05 T12:05:14 → 2026‑09‑05 T12:05:17  \n- **Input Value:** `\\\\TEST‑SERVER\\CustomerDocs\\customer_001.pdf`  \n- **Status:** FAULTED  \n\n---\n\n### 2. Failure Location  \n- **Workflow File:** Customer_Onboarding.xaml  \n- **Activity:** Read Customer Document  \n- **Exact Point of Failure:** Access to the file at UNC path `\\\\TEST‑SERVER\\CustomerDocs\\customer_001.pdf` failed during the `Read Customer Document` activity.\n\n---\n\n### 3. Probable Root Cause  \n| Status | Root Cause (KB ID) | Description | Verification Status |\n|--------|-------------------|-------------|----------------------|\n| **Candidate / unverified** | RCA‑010 | Shared drive unavailability | Pending verification |\n| **Candidate / unverified** | RCA‑009 | Network outage | Pending verification |\n| **Candidate / unverified** | RCA‑021 | Invalid credential configuration | Pending verification |\n| **Undetermined** | – | No confirmed root cause has been established | – |\n\n---\n\n### 4. Supporting Evidence  \n\n#### Observed Evidence  \n- Exception type: `System.IO.IOException`  \n- Exception message: “Network path not found”  \n- Input file path: `\\\\TEST‑SERVER\\CustomerDocs\\customer_001.pdf`  \n- Activity: `Read Customer Document`  \n- Process status: `FAULTED`  \n- Timestamp duration: 3 seconds  \n\n#### Classification Information  \n- Category: NET  \n- Subcategory: Path  \n- Description: Shared network location is unavailable.  \n- Confidence: 0.8  \n\n#### Retrieved Knowledge  \n- Root cause RCA‑010: Shared drive unavailable (confidence High, verification: Verify network share)  \n- Root cause RCA‑009: Network outage (confidence Medium, verification: Test network connectivity)  \n- Root cause RCA‑021: Invalid credential configuration (confidence High, verification: Verify credential assets)  \n- Recovery action REC‑008: Validate network share availability and permissions. (Manual)  \n- Recovery action REC‑007: Verify network connectivity and retry the operation. (Semi‑Automatic)  \n- Recovery action REC‑004: Verify that the configured file path exists before execution. (Manual)  \n\n#### Model Inference  \n- The phrase “Network path not found” is a classic symptom of an unavailable network share or connectivity issue.\n\n---\n\n### 5. Recommended Recovery Actions  \n\n| Recovery ID | Suggested Recovery | Automation Level | Notes |\n|-------------|--------------------|------------------|-------|\n| REC‑008 | Validate network share availability and permissions. | Manual | Network administrator may be required. |\n"
+      "remaining_limitations": [
+        "The explanation retains technical inferences about UNC paths and network shares that were not directly established by the incident log."
+      ],
+      "correctly_identified": true,
+      "substantive_improvement": true,
+      "fully_grounded": false
     },
     {
-      "case_id": "VER-SEM-004",
       "test_case": "Terminal Session",
-      "original_log": "State\nFaulted\n\nProcess: Customer_Onboarding\nPackage: UiPath.Terminal.Activities\nPackage version: 2.4.0\n\nWorkflow: Customer_Onboarding.xaml\nActivity: Read Customer Account\n\nRaw message: Terminal session not found\nException: UiPath.Terminal.SessionNotFoundException\n\nStart Time: 09/05/2026, 01:10:05 PM\nEnd Time: 09/05/2026, 01:10:07 PM\n\nRobot: TestRobot\nHostname: TEST-MACHINE\nAccount: test_account\n\nInput Values: Customer Account Screen\nOutput Values: None\nHas Recording: False",
-      "incident": {
-        "platform": "UiPath",
-        "status": "FAULTED",
-        "process": "Customer_Onboarding",
-        "package": "UiPath.Terminal.Activities",
-        "package_version": "2.4.0",
-        "exception": {
-          "message": "Terminal session not found",
-          "type": "UiPath.Terminal.SessionNotFoundException"
-        },
-        "workflow": "Customer_Onboarding.xaml",
-        "activity": "Read Customer Account",
-        "timestamp": {
-          "start": "2026-09-05T13:10:05",
-          "end": "2026-09-05T13:10:07"
-        },
-        "robot": "TestRobot",
-        "machine": "TEST-MACHINE",
-        "execution_context": {
-          "input_values": "Customer Account Screen",
-          "output_values": "None",
-          "has_recording": "False",
-          "account": "test_account"
-        }
-      },
-      "classification": {
-        "incident_id": "TERM-002",
-        "category_id": "TERM",
-        "subcategory": "Session",
-        "description": "Terminal session has expired or disconnected.",
-        "confidence": 0.8
-      },
-      "semantic_root_causes": [
-        {
-          "root_cause_id": "RCA-012",
-          "category_id": "TERM",
-          "subcategory": "Session",
-          "possible_root_cause": "Session expired",
-          "confidence": "High",
-          "verification_method": "Verify session status",
-          "similarity_score": 0.7138
-        },
-        {
-          "root_cause_id": "RCA-013",
-          "category_id": "TERM",
-          "subcategory": "Connection",
-          "possible_root_cause": "Terminal disconnected",
-          "confidence": "High",
-          "verification_method": "Check terminal connectivity",
-          "similarity_score": 0.6208
-        },
-        {
-          "root_cause_id": "RCA-011",
-          "category_id": "TERM",
-          "subcategory": "Login",
-          "possible_root_cause": "Invalid credentials",
-          "confidence": "High",
-          "verification_method": "Test login manually",
-          "similarity_score": 0.5489
-        }
+      "assessment": "NEEDS_REVISION",
+      "grounding_problems": [
+        "Session expiry was presented as established evidence.",
+        "Invalid credentials were proposed as a root cause without supporting evidence.",
+        "The related recovery action and prevention recommendations were unsupported.",
+        "Confidence was overstated."
       ],
-      "semantic_recovery_actions": [
-        {
-          "recovery_id": "REC-010",
-          "category_id": "TERM",
-          "subcategory": "Session",
-          "suggested_recovery": "Re-establish the terminal session automatically.",
-          "automation_level": "Automatic",
-          "notes": "Restart session if disconnected.",
-          "similarity_score": 0.6458
-        },
-        {
-          "recovery_id": "REC-012",
-          "category_id": "TERM",
-          "subcategory": "Connection",
-          "suggested_recovery": "Reconnect to the terminal host before continuing.",
-          "automation_level": "Automatic",
-          "notes": "Retry connection before failing.",
-          "similarity_score": 0.5736
-        },
-        {
-          "recovery_id": "REC-009",
-          "category_id": "TERM",
-          "subcategory": "Login",
-          "suggested_recovery": "Verify credentials and perform terminal login again.",
-          "automation_level": "Semi-Automatic",
-          "notes": "Secure credential handling required.",
-          "similarity_score": 0.5528
-        }
+      "revision_effect": [
+        "Removed the unsupported invalid-credentials cause and associated recovery action.",
+        "Presented session-related explanations as unverified.",
+        "Removed unsupported prevention recommendations.",
+        "Lowered confidence."
       ],
-      "initial_rca": "**RCA REPORT**\n\n---\n\n### 1. Incident Summary  \nDuring execution of the *Customer_Onboarding* workflow on **TestRobot** at **13:10:05 – 13:10:07 (UTC)**, the **Read Customer Account** activity failed with a **UiPath.Terminal.SessionNotFoundException** (“Terminal session not found”). The process was marked **FAULTED**.\n\n---\n\n### 2. Failure Location  \n- **Platform / Robot**: UiPath / TestRobot  \n- **Machine**: TEST‑MACHINE  \n- **Package**: UiPath.Terminal.Activities v2.4.0  \n- **Workflow**: Customer_Onboarding.xaml  \n- **Activity**: Read Customer Account  \n- **Exception**: UiPath.Terminal.SessionNotFoundException  \n- **Timestamp**: 2026‑09‑05T13:10:05 – 13:10:07  \n\n---\n\n### 3. Probable Root Cause  \n\n| Plausible Cause | Why Plausible (Evidence) | Verification Method | Verification Status |\n|-----------------|---------------------------|---------------------|---------------------|\n| **Session expired** | The exception explicitly indicates the terminal session could not be located, which commonly occurs when the session has timed out. The classification and two high‑confidence root‑cause entries from the knowledge base list “Session expired” as a possible cause. | Verify the current session status in the terminal emulator (e.g., check session timeout settings or session table). | **Not performed** |\n| **Terminal disconnected** | “Terminal session not found” also arises when the underlying network connection to the terminal host is lost. The knowledge base lists “Terminal disconnected” as a high‑confidence cause, matching the same exception type. | Check terminal host connectivity (ping, SSH, or remote‑management interface). | **Not performed** |\n| **Invalid credentials** | No evidence of authentication failure is present (the exception is session‑specific, not login‑specific). The knowledge base lists this as a high‑confidence cause, but the observed exception does not support it. | Test login manually using the credentials configured for TestRobot. | **Not performed** |\n\n**Root‑cause conclusion:**  \nThe incident evidence does **not** confirm either “Session expired” or “Terminal disconnected.” Both remain **plausible but unverified** root causes. “Invalid credentials” is less likely given the exception type.\n\n---\n\n### 4. Supporting Evidence  \n\n| Category | Content |\n|----------|---------|\n| **Observed Evidence** | - Exception: “Terminal session not found” (UiPath.Terminal.SessionNotFoundException) <br> - Activity: Read Customer Account <br> - Timestamp: 2026‑09‑05T13:10:05 – 13:10:07 <br> - Process & package details |\n| **Retrieved Knowledge** | - Root‑cause entries (RCA-012, RCA-013, RCA-011) from the knowledge base <br> - Classification: Session expired or disconnected (confidence 0.8) |\n| **Model Inference** | Based on the exception type and classification, the system infers that the most likely causes are a **session expiry** or **terminal disconnection**; credentials are less likely. |\n\n---\n\n### 5. Recommended Recovery Actions  \n\n| Recovery ID | Category | Subcategory | Suggested Recovery | Automation Level | Notes |\n|-------------|----------|-------------|--------------------|------------------|-------|\n| REC-010 | TERM | Session | Re‑establish the terminal session automatically. | Automatic | Restart session if disconnected. |\n| REC-012 | TERM | Connection | Reconnect to the terminal host before continuing. | Automatic | Retry connection before failing. |\n| REC-009 | TERM | Login | Verify credentials and perform terminal login again. | Semi‑Automatic | Secure credential handling required. |\n\n*(All actions are taken verbatim from the provided recovery action list.)*\n\n---\n\n### 6. Prevention Recommendations  \n\n| Recommendation | Rationale |\n|----------------|-----------|\n| **Implement session timeout monitoring** | Regularly poll session status to detect impending expiration before workflow execution, preventing “session not found” errors. |\n| **Add automatic session refresh logic** | When a session is nearing its timeout threshold, programmatically restart or extend the session to keep it active. |\n| **Configure robust connectivity checks** | Prior to any terminal activity, verify network connectivity to the host (ping, SSH handshake) and retry automatically if disconnected. |\n| **Audit credential handling** | Ensure that credentials used by the robot are stored securely and refreshed periodically, reducing the chance of accidental invalidation. |\n| **Include retry policies in activities** | For terminal activities, enable a retry mechanism that attempts to re‑establish the session or reconnect a predefined number of times before flagging a fault. |\n| **Log session lifecycle events** | Capture session start, end, and timeout events in a centralized log for post‑incident analysis and trend detection. |\n\n*These recommendations are derived from the incident’s context and the retrieved root‑cause knowledge, not from observed actions within the incident.*\n\n---\n\n### 7. Confidence  \n\n- **Root‑cause confidence**: **Low** – No verification has been performed; evidence only indicates plausibility.  \n- **Overall incident confidence**: **Medium** – The incident classification and exception type provide a clear indication of the failure domain, but the precise root cause remains unverified.  \n\n---",
-      "verification_result": "**VERIFICATION RESULT**\n\n**Overall Assessment:**  \nNEEDS_REVISION  \n\n**Grounding Problems**  \n- The RCA states the failure occurred at **13:10:05 – 13:10:07 (UTC)**, but the incident evidence provides only local timestamps without a timezone. The UTC designation is not supported by the evidence.  \n- Prevention recommendations (e.g., “Audit credential handling”, “Log session lifecycle events”) are not derived from any supplied evidence or retrieved knowledge, and thus are unsupported.  \n\n**Retrieval Relevance Problems**  \n- None identified. All listed root causes and recovery actions are present in the retrieved knowledge and are semantically relevant.  \n\n**Confidence Problems**  \n- The RCA reports an **overall incident confidence of “Medium”** despite the absence of any root‑cause verification or direct evidence. This confidence level is not",
-      "revised_rca": ""
+      "remaining_limitations": [
+        "The explanation still infers a missing or expired session from the exception, although this was not independently verified."
+      ],
+      "correctly_identified": true,
+      "substantive_improvement": true,
+      "fully_grounded": false
     },
     {
-      "case_id": "VER-SEM-005",
       "test_case": "Timeout Session",
-      "original_log": "State\nFaulted\n\nProcess: Payment_Processing\nPackage: UiPath.System.Activities\nPackage version: 24.10.3\n\nWorkflow: Payment_Processing.xaml\nActivity: Submit Payment\n\nRaw message: Operation timed out\nException: System.TimeoutException\n\nStart Time: 09/05/2026, 02:30:00 PM\nEnd Time: 09/05/2026, 02:35:00 PM\n\nRobot: TestRobot\nHostname: TEST-MACHINE\nAccount: test_account\n\nInput Values: Payment Transaction\nOutput Values: None\nHas Recording: False",
-      "incident": {
-        "platform": "UiPath",
-        "status": "FAULTED",
-        "process": "Payment_Processing",
-        "package": "UiPath.System.Activities",
-        "package_version": "24.10.3",
-        "exception": {
-          "message": "Operation timed out",
-          "type": "System.TimeoutException"
-        },
-        "workflow": "Payment_Processing.xaml",
-        "activity": "Submit Payment",
-        "timestamp": {
-          "start": "2026-09-05T14:30:00",
-          "end": "2026-09-05T14:35:00"
-        },
-        "robot": "TestRobot",
-        "machine": "TEST-MACHINE",
-        "execution_context": {
-          "input_values": "Payment Transaction",
-          "output_values": "None",
-          "has_recording": "False",
-          "account": "test_account"
-        }
-      },
-      "classification": {
-        "incident_id": "PERF-001",
-        "category_id": "PERF",
-        "subcategory": "Timeout",
-        "description": "Activity exceeded the configured timeout.",
-        "confidence": 0.8
-      },
-      "semantic_root_causes": [
-        {
-          "root_cause_id": "RCA-015",
-          "category_id": "PERF",
-          "subcategory": "Timeout",
-          "possible_root_cause": "Slow application response",
-          "confidence": "Medium",
-          "verification_method": "Review execution time",
-          "similarity_score": 0.6148
-        },
-        {
-          "root_cause_id": "RCA-009",
-          "category_id": "NET",
-          "subcategory": "Connectivity",
-          "possible_root_cause": "Network outage",
-          "confidence": "Medium",
-          "verification_method": "Test network connectivity",
-          "similarity_score": 0.4386
-        },
-        {
-          "root_cause_id": "RCA-014",
-          "category_id": "APP",
-          "subcategory": "Application State",
-          "possible_root_cause": "Application was closed",
-          "confidence": "High",
-          "verification_method": "Verify running processes",
-          "similarity_score": 0.4371
-        }
+      "assessment": "NEEDS_REVISION",
+      "grounding_problems": [
+        "A most-likely cause was asserted without sufficient evidence.",
+        "The absence of network or application errors was inferred rather than established.",
+        "Prevention recommendations were unsupported."
       ],
-      "semantic_recovery_actions": [
-        {
-          "recovery_id": "REC-014",
-          "category_id": "PERF",
-          "subcategory": "Timeout",
-          "suggested_recovery": "Increase timeout values and retry the failed activity.",
-          "automation_level": "Semi-Automatic",
-          "notes": "Monitor recurring timeout patterns.",
-          "similarity_score": 0.6399
-        },
-        {
-          "recovery_id": "REC-002",
-          "category_id": "UI",
-          "subcategory": "Timing",
-          "suggested_recovery": "Increase WaitForReady, Delay, or Timeout values before retrying.",
-          "automation_level": "Automatic",
-          "notes": "Safe retry for temporary delays.",
-          "similarity_score": 0.3876
-        },
-        {
-          "recovery_id": "REC-007",
-          "category_id": "NET",
-          "subcategory": "Connectivity",
-          "suggested_recovery": "Verify network connectivity and retry the operation.",
-          "automation_level": "Semi-Automatic",
-          "notes": "Useful for temporary outages.",
-          "similarity_score": 0.3685
-        }
+      "revision_effect": [
+        "Presented root causes as unverified candidates.",
+        "Removed unsupported prevention recommendations.",
+        "Reduced confidence."
       ],
-      "initial_rca": "**RCA REPORT**\n\n---\n\n### 1. Incident Summary  \n- **Platform:** UiPath  \n- **Process:** `Payment_Processing`  \n- **Activity:** `Submit Payment` in `Payment_Processing.xaml`  \n- **Robot/Machine:** TestRobot / TEST‑MACHINE  \n- **Exception:** `System.TimeoutException` – “Operation timed out”  \n- **Execution Window:** 14:30 – 14:35 (5 minutes)  \n- **Status:** FAULTED  \n\n---\n\n### 2. Failure Location  \nThe failure occurred during the `Submit Payment` activity within the `Payment_Processing` workflow. The activity exceeded its configured timeout threshold and raised a `System.TimeoutException`.\n\n---\n\n### 3. Probable Root Cause  \n| Plausible Root Cause | Why It Is Plausible | Verification Method | Verification Status |\n|----------------------|---------------------|---------------------|---------------------|\n| **Slow Application Response** (RCA‑015) | The activity was executing against the payment application for the full 5 minutes, which suggests the application was responding more slowly than normal, eventually exceeding the timeout. | Review the activity execution time and compare it to historical baselines or expected response times. | Not yet performed |\n| **Network Outage / Connectivity Issue** (RCA‑009) | The activity likely involves an external service call (payment gateway). A network issue could delay the response, causing the timeout. | Test network connectivity from the machine to the external service endpoints during the same timeframe. | Not yet performed |\n| **Application Was Closed** (RCA‑014) | If the payment application had closed unexpectedly, the activity might wait for a UI element that never appears, leading to a timeout. This is a plausible but less likely cause given that no crash exception was reported. | Verify running processes on TEST‑MACHINE at the time of failure. | Not yet performed |\n\n*None of these causes have been confirmed by evidence from the incident itself; they remain hypotheses that require verification.*\n\n---\n\n### 4. Supporting Evidence  \n\n#### Observed Evidence  \n- `System.TimeoutException` with message “Operation timed out” during `Submit Payment`.  \n- Activity duration: 5 minutes (start 14:30, end 14:35).  \n- No output values were produced (`output_values`: `None`).  \n- Execution context indicates no recording was captured.  \n\n#### Retrieved Knowledge  \n- Root cause entries: RCA‑015 (Slow application response, Medium confidence), RCA‑009 (Network outage, Medium confidence), RCA‑014 (Application closed, High confidence).  \n- Recommended recovery actions: REC‑014, REC‑002, REC‑007.  \n\n#### Model Inference  \n- The presence of a timeout exception, combined with a 5‑minute activity duration, logically points to either a slow response from the target application or a connectivity issue that delayed the response.  \n- The high confidence rating for “Application was closed” in the knowledge base indicates it is a known possible cause for timeouts, but no direct evidence from the incident supports this.\n\n---\n\n### 5. Recommended Recovery Actions  \n| Recovery ID | Category | Suggested Recovery | Automation Level | Notes |\n|-------------|----------|--------------------|------------------|-------|\n| REC‑014 | PERF / Timeout | Increase timeout values and retry the failed activity. | Semi‑Automatic | Monitor recurring timeout patterns. |\n| REC‑002 | UI / Timing | Increase WaitForReady, Delay, or Timeout values before retrying. | Automatic | Safe retry for temporary delays. |\n| REC‑007 | NET / Connectivity | Verify network connectivity and retry the operation. | Semi‑Automatic | Useful for temporary outages. |\n\n---\n\n### 6. Prevention Recommendations  \n1. **Timeout Policy Review** – Re‑evaluate the timeout thresholds for the `Submit Payment` activity and adjust them to align with expected response times.  \n2. **Monitoring of Application Performance** – Implement telemetry to capture response times of the payment application, and set alerts for deviations from baseline.  \n3. **Network Health Checks** – Add automated connectivity tests (ping, traceroute, port checks) to the environment and trigger alerts if latency or packet loss exceeds thresholds.  \n4. **Application State Checks** – Prior to executing UI‑centric activities, verify that the target application is running and in the expected state.  \n5. **Retry Logic** – Implement retry policies that incorporate incremental back‑off and conditional checks for network/application readiness.  \n\nThese recommendations are based on the incident’s timeout nature and the possible root causes identified in the knowledge base; they have not been observed directly in this incident but are logical preventive measures.\n\n---\n\n### 7. Confidence  \n- **Root‑Cause Confidence:** Low – the incident evidence only confirms a timeout; the underlying cause remains unverified.  \n- **Overall Confidence in RCA:** Low – given the lack of definitive evidence linking the timeout to a specific cause, the RCA remains speculative.  \n\n---",
-      "verification_result": "",
-      "revised_rca": "**RCA REPORT**\n\n---\n\n### 1. Incident Summary  \n- **Platform:** UiPath  \n- **Process:** `Payment_Processing`  \n- **Workflow:** `Payment_Processing.xaml`  \n- **Activity:** `Submit Payment`  \n- **Robot:** TestRobot  \n- **Machine:** TEST‑MACHINE  \n- **Exception:** `System.TimeoutException` – “Operation timed out”  \n- **Execution Window:** 14:30 – 14:35 (5 minutes)  \n- **Status:** FAULTED  \n\n---\n\n### 2. Failure Location  \nThe failure occurred during the `Submit Payment` activity within the `Payment_Processing` workflow.\n\n---\n\n### 3. Probable Root Cause  \n| Status | Root Cause ID | Category | Subcategory | Possible Root Cause | Notes |\n|--------|---------------|----------|-------------|---------------------|-------|\n| Candidate / Unverified | RCA‑015 | PERF | Timeout | Slow application response | Medium confidence, requires verification |\n| Candidate / Unverified | RCA‑009 | NET | Connectivity | Network outage | Medium confidence, requires verification |\n| Candidate / Unverified | RCA‑014 | APP | Application State | Application was closed | High confidence, requires verification |\n| Undetermined | — | — | — | — | No root cause has been confirmed by evidence |\n\n---\n\n### 4. Supporting Evidence  \n\n**Observed Evidence**  \n- Exception type and message: `System.TimeoutException` – “Operation timed out”  \n- Activity duration: 5 minutes (start 14:30, end 14:35)  \n- No output values (`output_values`: `None`)  \n- Execution context: `input_values`: `Payment Transaction`, `has_recording`: `False`, `account`: `test_account`  \n- Robot and machine identifiers: `TestRobot`, `TEST‑MACHINE`  \n\n**Classification**  \n- Category ID: `PERF`  \n- Subcategory: `Timeout`  \n- Description: `Activity exceeded the configured timeout.`  \n- Confidence: 0.8  \n\n**Retrieved Knowledge**  \n- **Root Causes**  \n  - *RCA‑015*: Slow application response (Medium confidence, verification method: Review execution time, similarity score 0.6148)  \n  - *RCA‑009*: Network outage (Medium confidence, verification method: Test network connectivity, similarity score 0.4386)  \n  - *RCA‑014*: Application was closed (High confidence, verification method: Verify running processes, similarity score 0.4371)  \n\n- **Recovery Actions**  \n  - *REC‑014*: Increase timeout values and retry the failed activity. (Semi‑Automatic, similarity score 0.6399)  \n  - *REC‑002*: Increase WaitForReady, Delay, or Timeout values before retrying. (Automatic, similarity score 0.3876)  \n  - *REC‑007*: Verify network connectivity and retry the operation. (Semi‑Automatic, similarity score 0.3685)  \n\n**Model Inference**  \n- The occurrence of a `System.TimeoutException` with a 5‑minute activity duration suggests that the activity may have experienced a prolonged wait for a UI element or a response from an external service. This inference aligns with the candidate root causes of a slow application response or a network connectivity issue.\n\n---\n\n### 5. Recommended Recovery Actions  \n| Recovery ID | Category | Suggested Recovery | Automation Level | Notes |\n|-------------|----------|--------------------|------------------|-------|\n| REC‑014 | PERF / Timeout | Increase timeout values and retry the failed activity. | Semi‑Automatic | Monitor recurring timeout patterns. |\n| REC‑002 | UI / Timing | Increase WaitForReady, Delay, or Timeout values before retrying. | Automatic | Safe retry for temporary delays. |\n| REC‑007 | NET / Connectivity | Verify network connectivity and retry the operation. | Semi‑Automatic | Useful for temporary outages. |\n\n---\n\n### 6. Prevention Recommendations  \nNo incident‑specific prevention recommendation can be established from the available evidence.\n\n---\n\n### 7. Confidence  \n- **Root‑Cause Confidence:** Low – the root cause has not been verified.  \n- **Overall Confidence in RCA:** Low – the analysis is based on unverified hypotheses."
+      "remaining_limitations": [
+        "The revised explanation still refers to the absence of explicit network or application errors, which was not established by the incident payload."
+      ],
+      "correctly_identified": true,
+      "substantive_improvement": true,
+      "fully_grounded": false
     },
     {
-      "case_id": "VER-SEM-006",
       "test_case": "Unknown Incident",
-      "original_log": "State\nFaulted\n\nProcess: Customer_Onboarding\nPackage: UiPath.System.Activities\nPackage version: 24.10.3\n\nWorkflow: Customer_Onboarding.xaml\nActivity: Process Customer Record\n\nRaw message: The operation is not valid for the current state.\nException: System.InvalidOperationException\n\nStart Time: 09/05/2026, 03:15:20 PM\nEnd Time: 09/05/2026, 03:15:22 PM\n\nRobot: TestRobot\nHostname: TEST-MACHINE\nAccount: test_account\n\nInput Values: Customer Record\nOutput Values: None\nHas Recording: False",
-      "incident": {
-        "platform": "UiPath",
-        "status": "FAULTED",
-        "process": "Customer_Onboarding",
-        "package": "UiPath.System.Activities",
-        "package_version": "24.10.3",
-        "exception": {
-          "message": "The operation is not valid for the current state.",
-          "type": "System.InvalidOperationException"
-        },
-        "workflow": "Customer_Onboarding.xaml",
-        "activity": "Process Customer Record",
-        "timestamp": {
-          "start": "2026-09-05T15:15:20",
-          "end": "2026-09-05T15:15:22"
-        },
-        "robot": "TestRobot",
-        "machine": "TEST-MACHINE",
-        "execution_context": {
-          "input_values": "Customer Record",
-          "output_values": "None",
-          "has_recording": "False",
-          "account": "test_account"
-        }
-      },
-      "classification": {
-        "incident_id": null,
-        "category_id": null,
-        "subcategory": null,
-        "description": null,
-        "confidence": 0.0
-      },
-      "semantic_root_causes": [
-        {
-          "root_cause_id": "RCA-014",
-          "category_id": "APP",
-          "subcategory": "Application State",
-          "possible_root_cause": "Application was closed",
-          "confidence": "High",
-          "verification_method": "Verify running processes",
-          "similarity_score": 0.3724
-        },
-        {
-          "root_cause_id": "RCA-020",
-          "category_id": "CONFIG",
-          "subcategory": "Scope",
-          "possible_root_cause": "Incorrect Attach Browser or Attach Window scope",
-          "confidence": "High",
-          "verification_method": "Review workflow configuration",
-          "similarity_score": 0.345
-        },
-        {
-          "root_cause_id": "RCA-019",
-          "category_id": "DATA",
-          "subcategory": "Invalid Data",
-          "possible_root_cause": "Invalid business data",
-          "confidence": "High",
-          "verification_method": "Validate business rules",
-          "similarity_score": 0.336
-        }
+      "assessment": "PASS",
+      "grounding_problems": [],
+      "revision_effect": [
+        "No revision was required.",
+        "Candidate causes remained unverified.",
+        "No confirmed root cause was claimed.",
+        "Confidence remained Low."
       ],
-      "semantic_recovery_actions": [
-        {
-          "recovery_id": "REC-013",
-          "category_id": "APP",
-          "subcategory": "Application State",
-          "suggested_recovery": "Launch or reconnect to the target application.",
-          "automation_level": "Automatic",
-          "notes": "Verify executable or process first.",
-          "similarity_score": 0.3158
-        },
-        {
-          "recovery_id": "REC-014",
-          "category_id": "PERF",
-          "subcategory": "Timeout",
-          "suggested_recovery": "Increase timeout values and retry the failed activity.",
-          "automation_level": "Semi-Automatic",
-          "notes": "Monitor recurring timeout patterns.",
-          "similarity_score": 0.2721
-        },
-        {
-          "recovery_id": "REC-020",
-          "category_id": "CONFIG",
-          "subcategory": "Scope",
-          "suggested_recovery": "Verify activity scope (Attach Browser/Attach Window/Use Application).",
-          "automation_level": "Semi-Automatic",
-          "notes": "AI can suggest corrections.",
-          "similarity_score": 0.2654
-        }
+      "remaining_limitations": [
+        "The verifier did not identify that the semantic retrieval results themselves were weak matches.",
+        "The system did not abstain from returning candidate causes and recovery actions despite the unknown incident classification."
       ],
-      "initial_rca": "**RCA REPORT**\n\n---\n\n### 1. Incident Summary  \nThe UiPath automation **Customer_Onboarding** failed during the **Process Customer Record** activity.  \n- Platform: UiPath  \n- Status: FAULTED  \n- Exception: `System.InvalidOperationException – The operation is not valid for the current state.`  \n- Package: `UiPath.System.Activities 24.10.3`  \n- Workflow file: `Customer_Onboarding.xaml`  \n- Robot: `TestRobot` on machine `TEST-MACHINE`  \n- Execution window: 15:15:20 – 15:15:22 (2 seconds).  \nThe failure occurred after the robot attempted to interact with the target application, but the operation could not be performed because the application was in an unexpected state.\n\n---\n\n### 2. Failure Location  \n- **Activity**: `Process Customer Record` in `Customer_Onboarding.xaml`  \n- **Timestamp**: 2026‑09‑05T15:15:20 – 2026‑09‑05T15:15:22  \n- **Exception**: `System.InvalidOperationException` (message: “The operation is not valid for the current state.”)\n\n---\n\n### 3. Probable Root Cause  \n| Plausible Cause | Why it is Plausible | Verification Method | Verification Status |\n|-----------------|---------------------|---------------------|---------------------|\n| **Application was closed** (RCA‑014) | `InvalidOperationException` often arises when the target application is not running or has been closed during interaction. The exception message indicates an operation attempted on a non‑existent or closed state. | Verify running processes or the UI state before the activity is invoked (e.g., check that the target application’s window is visible). | **Not performed** – no evidence was supplied that the application was open at the time of failure. |\n| **Incorrect Attach Browser/Attach Window scope** (RCA‑020) | A mismatch in the scope of the `Attach Browser` or `Attach Window` activity can lead to an invalid state exception if the workflow attempts to interact with UI elements that are not currently in focus. The incident does not specify the exact UI context, but the exception type is consistent with scope‑related issues. | Review workflow configuration for the `Process Customer Record` activity to confirm that the scope elements match the active window or browser. | **Not performed** – the workflow configuration was not reviewed as part of the incident data. |\n| **Invalid business data** (RCA‑019) | If the data fed into the activity is malformed, the activity may throw an `InvalidOperationException` when it cannot process the input. However, the execution context shows `input_values: 'Customer Record'` and no specific data error was reported. | Validate business rules for the input data used by the activity (e.g., run a data validation routine before the activity). | **Not performed** – no data‑validation logs were provided. |\n\n**Root‑cause confidence**: *Low* – none of the plausible causes have been verified against the incident evidence.  \n\n---\n\n### 4. Supporting Evidence  \n\n#### Observed Evidence  \n- Platform: UiPath  \n- Status: FAULTED  \n- Process: Customer_Onboarding  \n- Package: UiPath.System.Activities 24.10.3  \n- Exception: `System.InvalidOperationException – The operation is not valid for the current state.`  \n- Workflow: Customer_Onboarding.xaml  \n- Activity: Process Customer Record  \n- Start/End timestamps: 2026‑09‑05T15:15:20 – 2026‑09‑05T15:15:22  \n- Robot: TestRobot on machine TEST-MACHINE  \n- Execution context: input_values = 'Customer Record', output_values = 'None', has_recording = 'False', account = 'test_account'  \n\n#### Retrieved Knowledge  \n- RCA‑014: Application was closed (High confidence, similarity 0.3724).  \n- RCA‑020: Incorrect Attach Browser/Attach Window scope (High confidence, similarity 0.345).  \n- RCA‑019: Invalid business data (High confidence, similarity 0.336).  \n\n#### Model Inference  \n- The `InvalidOperationException` is a common symptom of interacting with a UI element when the target application is not in the expected state (closed, minimized, or in a different window).  \n- Scope mismatches in UiPath can also trigger the same exception because the activity cannot find the UI element within the defined scope.  \n- While invalid data can cause errors, it more typically results in data‑validation exceptions rather than an operation‑state exception.  \n\n---\n\n### 5. Recommended Recovery Actions  \n\n| Recovery ID | Category | Subcategory | Suggested Recovery | Automation Level | Notes |\n|-------------|----------|-------------|--------------------|------------------|-------|\n| REC‑013 | APP | Application State | Launch or reconnect to the target application. | Automatic | Verify executable or process first. |\n| REC‑014 | PERF | Timeout | Increase timeout values and retry the failed activity. | Semi‑Automatic | Monitor recurring timeout patterns. |\n| REC‑020 | CONFIG | Scope | Verify activity scope (Attach Browser/Attach Window/Use Application). | Semi‑Automatic | AI can suggest corrections. |\n\n---\n\n### 6. Prevention Recommendations  \n1. **Application State Verification** – Implement a pre‑execution check that ensures the target application is running and its window is active before invoking the `Process Customer Record` activity.  \n2. **Scope Validation** – Enforce a design review step for `Attach Browser`/`Attach Window` activities to confirm that the defined scope matches the actual UI hierarchy at runtime.  \n3. **Data Validation Layer** – Add a validation routine that verifies business data before the activity processes it, reducing the likelihood of state‑related errors caused by malformed input.  \n4. **Logging Enhancements** – Capture the application’s state (process list, window titles) in the robot’s logs at activity start so that failures can be correlated with application availability during root‑cause analysis.  \n5. **Automated Retry Logic** – Where appropriate, configure a retry policy with incremental timeout values for activities that are sensitive to UI timing, thereby mitigating transient state issues.\n\n---\n\n### 7. Confidence  \n\n- **Root‑cause confidence**: *Low* – The incident evidence does not confirm any of the plausible root causes; verification is required.  \n- **Overall incident‑specific confidence**: *Low* – Due to the absence of confirmatory evidence, we cannot definitively attribute the failure to a specific cause.  \n- **Recovery action confidence**: *Medium* – The recommended actions are based on standard patterns for the observed exception type and are generally applicable.  \n\n---",
-      "verification_result": "",
-      "revised_rca": "**RCA REPORT**\n\n---\n\n### 1. Incident Summary  \nThe UiPath automation **Customer_Onboarding** faulted during the **Process Customer Record** activity.  \n- **Platform**: UiPath  \n- **Status**: FAULTED  \n- **Exception**: `System.InvalidOperationException – The operation is not valid for the current state.`  \n- **Package**: `UiPath.System.Activities 24.10.3`  \n- **Workflow file**: `Customer_Onboarding.xaml`  \n- **Robot**: TestRobot on machine `TEST-MACHINE`  \n- **Execution window**: 15:15:20 – 15:15:22 (2 seconds).  \n- **Execution context**: `input_values: 'Customer Record'`, `output_values: 'None'`, `has_recording: 'False'`, `account: 'test_account'`.\n\n---\n\n### 2. Failure Location  \nThe failure occurred while executing the **Process Customer Record** activity in the `Customer_Onboarding.xaml` workflow. This location is supported by the incident information.\n\n---\n\n### 3. Probable Root Cause  \n| Status | Root Cause (ID) | Description | Evidence |\n|--------|-----------------|-------------|----------|\n| **Candidate / Unverified** | RCA‑014 – Application was closed | An `InvalidOperationException` can be raised when the target application is not running or has been closed during interaction. | No evidence confirming the application state at the time of failure. |\n| **Candidate / Unverified** | RCA‑020 – Incorrect Attach Browser/Attach Window scope | A mismatch between the defined scope and the active UI can trigger an operation‑state exception. | No review of the workflow configuration was provided. |\n| **Candidate / Unverified** | RCA‑019 – Invalid business data | Malformed input data can cause operations to fail. | No data‑validation logs or errors indicating malformed data. |\n\n**Root cause remains unverified**; none of the candidate causes have been confirmed against the available evidence.\n\n---\n\n### 4. Supporting Evidence  \n\n**Observed Evidence**  \n- Platform: UiPath  \n- Status: FAULTED  \n- Process: Customer_Onboarding  \n- Package: UiPath.System.Activities 24.10.3  \n- Exception: `System.InvalidOperationException – The operation is not valid for the current state.`  \n- Workflow: Customer_Onboarding.xaml  \n- Activity: Process Customer Record  \n- Timestamp: 2026‑09‑05T15:15:20 – 2026‑09‑05T15:15:22  \n- Robot: TestRobot on machine TEST-MACHINE  \n- Execution context: input_values = 'Customer Record', output_values = 'None', has_recording = 'False', account = 'test_account'  \n\n**Retrieved Knowledge**  \n- RCA‑014 – Application was closed (High confidence, similarity 0.3724).  \n- RCA‑020 – Incorrect Attach Browser/Attach Window scope (High confidence, similarity 0.345).  \n- RCA‑019 – Invalid business data (High confidence, similarity 0.336).  \n\n**Model Inference**  \n- The `InvalidOperationException` is commonly associated with interactions with a UI element when the target application is not in the expected state or when scope mismatches exist.  \n- Invalid business data more typically results in data‑validation exceptions rather than an operation‑state exception.\n\n---\n\n### 5. Recommended Recovery Actions  \n\n| Recovery ID | Category | Subcategory | Suggested Recovery | Automation Level | Notes |\n|-------------|----------|-------------|--------------------|------------------|-------|\n| REC‑013 | APP | Application State | Launch or reconnect to the target application. | Automatic | Verify executable or process first. |\n| REC‑014 | PERF | Timeout | Increase timeout values and retry the failed activity. | Semi‑Automatic | Monitor recurring timeout patterns. |\n| REC‑020 | CONFIG | Scope | Verify activity scope (Attach Browser/Attach Window/Use Application). | Semi‑Automatic | AI can suggest corrections. |\n\n---\n\n### 6. Prevention Recommendations  \nNo incident‑specific prevention recommendation can be established from the available evidence.\n\n---\n\n### 7. Confidence  \n**Low** – The root cause remains unverified; no cause has been confirmed against the incident evidence."
+      "correctly_identified": null,
+      "substantive_improvement": null,
+      "fully_grounded": true
     }
-  ]
+  ],
+  "overall_findings": {
+    "verification_detection": "The verifier identified substantive grounding problems in five of the six cases. The Unknown Incident case passed.",
+    "revision_effectiveness": "Revisions generally improved grounding by removing unsupported recommendations, qualifying uncertain causes, and lowering confidence where appropriate.",
+    "remaining_grounding_issues": "Technically plausible domain explanations remained in several revised reports without direct support from the incident evidence or retrieved knowledge.",
+    "fully_grounded_results": "Only one of the six evaluated cases was assessed as fully grounded after verification.",
+    "semantic_retrieval_observation": "Semantic retrieval returned relevant candidates for several known incidents, but also returned neighboring or unrelated causes and recovery actions. The Unknown Incident case demonstrated that weak retrieval matches were not consistently identified by the verification stage.",
+    "main_limitation": "The verifier improved the generated RCA reports but did not consistently distinguish evidence-supported statements from plausible domain knowledge or detect weak semantic retrieval results.",
+    "component_status": "V2 verification and revision component frozen for this experiment."
+  },
+  "summary": {
+    "total_cases": 6,
+    "needs_revision": 5,
+    "passed": 1,
+    "substantive_improvement": "5 of 5 cases requiring revision",
+    "fully_grounded": 1,
+    "fully_grounded_percentage": 16.7
+  }
 }
