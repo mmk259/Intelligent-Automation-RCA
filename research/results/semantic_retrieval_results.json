@@ -7,7 +7,7 @@
     "top_k": 3,
     "llm_used": "openai/gpt-oss-20b"
   },
-  "experiment_date": "2026-11-29",
+  "experiment_date": "",
   "test_cases": [
     {
       "id": "SEM-001",

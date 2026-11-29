@@ -1,6 +1,6 @@
 {
   "experiment": "Verified Semantic RCA",
-  "experiment_date": "2026-11-29",
+  "experiment_date": "",
   "method": {
     "retrieval": "Semantic",
     "generation": "Baseline LLM RCA generation",

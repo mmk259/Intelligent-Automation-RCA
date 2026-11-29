@@ -1,6 +1,6 @@
 {
   "experiment": "Structured RCA Baseline Evaluation",
-  "experiment_date": "2026-11-29",
+  "experiment_date": "2",
   "system_configuration": {
     "classification": "Structured incident classification",
     "root_cause_retrieval": "Structured retrieval",
