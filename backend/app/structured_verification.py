@@ -1,25 +1,9 @@
 from app.llm_integration import get_client, MODEL_NAME
-
-def _extract_completion_text(response, operation):
-    if not response.choices:
-        raise RuntimeError(
-            f"Groq returned no choices for {operation}."
-        )
-
-    choice = response.choices[0]
-    content = choice.message.content
-
-    if not isinstance(content, str) or not content.strip():
-        usage = response.usage
-
-        raise RuntimeError(
-            f"Empty Groq response during {operation}. "
-            f"Finish reason: {choice.finish_reason}. "
-            f"Completion tokens: "
-            f"{getattr(usage, 'completion_tokens', None)}."
-        )
-
-    return content.strip()
+from app.llm_integration import (
+    get_client,
+    MODEL_NAME,
+    _extract_completion_text,
+)
 
 def build_verification_prompt(
     incident,
@@ -678,7 +662,7 @@ def revise_rca(
         reasoning_effort="low",
         include_reasoning=False
     )
-    return _extract_completion_text(response, "verification")
+    return _extract_completion_text(response, "revision")
 
 def generate_verified_rca(
     incident,

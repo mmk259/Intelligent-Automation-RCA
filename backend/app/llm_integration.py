@@ -3,6 +3,26 @@ from openai import OpenAI
 
 MODEL_NAME = "openai/gpt-oss-20b"
 
+def _extract_completion_text(response, operation):
+    if not response.choices:
+        raise RuntimeError(
+            f"Groq returned no choices for {operation}."
+        )
+
+    choice = response.choices[0]
+    content = choice.message.content
+
+    if not isinstance(content, str) or not content.strip():
+        usage = response.usage
+        raise RuntimeError(
+            f"Empty Groq response during {operation}. "
+            f"Finish reason: {choice.finish_reason}. "
+            f"Completion tokens: "
+            f"{getattr(usage, 'completion_tokens', None)}."
+        )
+
+    return content.strip()
+
 def get_client():
     api_key = os.getenv("GROQ_API_KEY")
 
@@ -148,7 +168,7 @@ def generate_rca(incident, classification, root_causes, recovery_actions):
         reasoning_effort="low",
         include_reasoning=False
     )
-    return _extract_completion_text(response, "verification")
+    return _extract_completion_text(response, "baseline RCA generation")
 
 if __name__ == "__main__":
     sample_incident = {
