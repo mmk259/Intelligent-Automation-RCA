@@ -148,24 +148,61 @@ The system identifies the incident as a missing file and retrieves a possible ro
 
 ```json
 {
+{
+  "incident": {
+    "platform": "UiPath",
+    "status": "FAULTED",
+    "process": "Invoice_Processing",
+    "package": "UiPath.Excel.Activities",
+    "package_version": "2.24.2",
+    "exception": {
+      "message": "Workbook does not exist",
+      "type": "System.IO.FileNotFoundException"
+    },
+    "workflow": "Invoice_Processing.xaml",
+    "activity": "Read Invoice Workbook",
+    "timestamp": {
+      "start": "2026-09-05T10:15:22",
+      "end": "2026-09-05T10:15:24"
+    },
+    "robot": "TestRobot",
+    "machine": "TEST-MACHINE",
+    "execution_context": {
+      "input_values": "Invoice_2026_09.xlsx",
+      "output_values": "None",
+      "has_recording": "False",
+      "account": "test_account"
+    }
+  },
   "classification": {
     "incident_id": "FILE-001",
     "category_id": "FILE",
     "subcategory": "Missing File",
+    "description": "Workbook file could not be found.",
     "confidence": 0.8
   },
   "root_causes": [
     {
+      "root_cause_id": "RCA-006",
+      "category_id": "FILE",
+      "subcategory": "Missing File",
       "possible_root_cause": "Incorrect file path",
-      "confidence": "High"
+      "confidence": "High",
+      "verification_method": "Validate configured path"
     }
   ],
   "recovery_actions": [
     {
+      "recovery_id": "REC-004",
+      "category_id": "FILE",
+      "subcategory": "Missing File",
       "suggested_recovery": "Verify that the configured file path exists before execution.",
-      "automation_level": "Manual"
+      "automation_level": "Manual",
+      "notes": "User may need to provide the correct file."
     }
-  ]
+  ],
+  "generated_rca": "**RCA REPORT**\n\n---\n\n### 1. Incident Summary  \nOn **2026‑09‑05 10:15:22 UTC** the UiPath robot **TestRobot** executing the workflow **Invoice_Processing.xaml** encountered a **FAULTED** status while attempting to read the workbook *Invoice_2026_09.xlsx*. The failure was triggered by a **System.IO.FileNotFoundException** with the message **“Workbook does not exist”**. The activity involved was **Read Invoice Workbook** located in the **UiPath.Excel.Activities** package (version 2.24.2). No input or output values were captured beyond the file name, and the execution context indicates the account **test_account**.\n\n---\n\n### 2. Failure Location  \n- **Platform:** UiPath  \n- **Robot:** TestRobot  \n- **Machine:** TEST‑MACHINE  \n- **Workflow:** Invoice_Processing.xaml  \n- **Activity:** Read Invoice Workbook  \n- **Package:** UiPath.Excel.Activities (v2.24.2)  \n- **Exception:** System.IO.FileNotFoundException – “Workbook does not exist”  \n\nThe failure occurred within the **Read Invoice Workbook** activity, which attempted to access *Invoice_2026_09.xlsx* but could not locate the file at the configured path.\n\n---\n\n### 3. Probable Root Cause  \n**Retrieved Knowledge – Possible Root Cause:**  \n- **Incorrect file path** (RCA‑006) – *High* confidence in the knowledge base.\n\n**Why this cause is plausible:**\n\n| Observation | Reasoning | Verification Method | Status |\n|-------------|-----------|---------------------|--------|\n| The exception message states “Workbook does not exist” | A missing file is typically caused by an incorrect or incomplete file path. | Validate the configured path in the workflow (e.g., check the `WorkbookPath` property of the Read Excel activity). | **Unverified** – not performed yet. |\n\n**Conclusion:**  \nThe evidence strongly suggests that the file path configured for the **Read Invoice Workbook** activity may be incorrect or incomplete, leading to the FileNotFoundException. However, because no verification of the actual path was performed during the incident, this cause remains **plausible** rather than confirmed.  \n\n**Verification method to confirm:**\n- Inspect the workflow definition and the value assigned to the `WorkbookPath` input.\n- Confirm that the file *Invoice_2026_09.xlsx* exists at that location on the machine **TEST‑MACHINE**.\n\n---\n\n### 4. Supporting Evidence  \n\n#### Observed Evidence  \n- Incident data: Robot, machine, workflow, activity, package version, exception type/message, timestamps, input file name.\n- Classification: Category “FILE”, subcategory “Missing File”, confidence 0.8.\n- Retrieved root cause entry: “Incorrect file path”.\n- Recommended recovery action: Verify configured file path.\n\n#### Retrieved Knowledge  \n- RCA‑006: Possible root cause “Incorrect file path” (confidence “High”, verification method: “Validate configured path”).\n- Recovery recommendation: Verify that the configured file path exists before execution (manual).\n\n#### Model Inference  \n- The inference that an incorrect file path is plausible is derived from the combination of the exception type/message (“Workbook does not exist”) and the knowledge base entry that links missing files to incorrect paths. This inference is not directly observed evidence but a logical deduction.\n\n---\n\n### 5. Recommended Recovery Actions  \n- **Recovery ID REC‑004** – *Verify that the configured file path exists before execution.*  \n  - **Automation Level:** Manual  \n  - **Notes:** User may need to provide the correct file.  \n\n*(Only the provided recovery action is listed; no additional actions are invented.)*\n\n---\n\n### 6. Prevention Recommendations  \n1. **Configure Dynamic Path Validation** – Implement a pre‑activity check that verifies the existence of the workbook before attempting to read it.  \n2. **Use Environment‑Based Variables** – Store file paths in environment variables or a central configuration file to avoid hard‑coding and reduce path errors.  \n3. **Automated Path Logging** – Log the resolved path at runtime so that failures can be quickly correlated with the actual file location.  \n4. **File Availability Monitoring** – Set up monitoring on the file share or storage location to alert when the expected workbook is missing or moved.  \n\n*These recommendations are derived from the incident’s nature (missing file) and the knowledge base’s emphasis on path validation, but they were not directly observed during this incident.*\n\n---\n\n### 7. Confidence  \n- **Root‑Cause Confidence:** **Medium** – The evidence points to an incorrect file path, but this has not yet been verified in the environment.  \n- **Overall Incident Confidence:** **Medium** – The classification confidence (0.8) and the clear exception message provide a solid basis, yet the lack of direct path verification tempers certainty.  \n\n---"
+}
 }
 ```
 
