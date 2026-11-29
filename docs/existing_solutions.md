@@ -62,3 +62,9 @@ The results illustrate that semantic similarity can retrieve potentially relevan
 The current implementation is a research-oriented technical prototype targeting UiPath execution logs. It does not aim to replace existing platform monitoring, troubleshooting, or self-healing capabilities. Instead, it investigates how structured knowledge, semantic retrieval, and language-model reasoning can be combined to support more systematic automation incident diagnosis.
 
 The evaluation remains exploratory and is limited by the size and composition of the current test set.
+
+## References
+
+- [UiPath Retry Scope Documentation](https://docs.uipath.com/activities/other/latest/workflow/retry-scope)
+- [UiPath Check App State Documentation](https://docs.uipath.com/activities/other/latest/workflow/check-app-state)
+- [UiPath Healing Agent Documentation](https://docs.uipath.com/robot/standalone/latest/admin-guide/healing-agent)
