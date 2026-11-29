@@ -3,7 +3,6 @@ from openai import OpenAI
 
 MODEL_NAME = "openai/gpt-oss-20b"
 
-
 def get_client():
     api_key = os.getenv("GROQ_API_KEY")
 

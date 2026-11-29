@@ -1,6 +1,5 @@
 from app.llm_integration import get_client, MODEL_NAME
 
-
 def build_verification_prompt(
     incident,
     classification,
